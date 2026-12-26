@@ -716,7 +716,6 @@ const pst=document.createElement('style');document.body.appendChild(pst);
 const setPc=()=>{pst.textContent=pc===-1?mk(own[0],own[1]):pc>3&&PNM[pc]?mk(PNM[pc][1],PNM[pc][2]):PCLR[pc-1]||''};
 const save=()=>{try{localStorage.setItem('msmclr',pc);localStorage.setItem('msmown',JSON.stringify(own))}catch(_){}setPc();draw()};setPc();
 const sw=(i,a,c,d)=>`<button type="button" data-clr="${i}" aria-pressed="${pc===i}"><i style="background:linear-gradient(135deg,${c} 50%,${d} 50%)"></i>${a}</button>`;
-const st0=V_.settings;V_.settings=()=>'<h2>पेजों का रंग (Colour)</h2>'+card('<div class="sws">'+PNM.map((x,i)=>sw(i,...x)).join('')+sw(-1,'मेरा रंग',own[0],own[1])+'</div>')+'<h2>अपना रंग बनाएँ</h2>'+card('<div style="display:flex;gap:16px;flex-wrap:wrap;padding:6px 0">'+['पहला रंग','दूसरा रंग'].map((n,i)=>`<label style="display:flex;align-items:center;gap:8px;font-weight:700">${n}<input type="color" data-own="${i}" value="${own[i]}" style="width:56px;height:44px;border:0;background:none;padding:0"></label>`).join('')+'</div>')+st0();
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-clr]');if(!t)return;e.stopPropagation();pc=+t.dataset.clr;save()},true);
 document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.own;if(i===undefined)return;own[+i]=e.target.value;pc=-1;save()},true);
 /* dates use the same colour as the subscription pill */
@@ -833,9 +832,28 @@ ${B('go','<span>Your Portfolio <b>X-Ray</b></span><span>›</span>','xr','pfxray
 <div class="shortc">${B('go','🏦 All Assets','a','assets')}${B('go','🤝 ब्याज पर दिए','b','lend')}${B('go','🔐 Pledge Loan','c','pledge')}${B('go','🏦 Bank Loan किस्त','d','bank')}${B('go','🛡️ Insurance','e','ins')}${B('go','📈 SIP / APY','f','sip')}</div>
 <div class="tb">${['Summary','Stocks','Mutual Funds','Other'].map((n,k)=>B('tab',n,k===t?'on':'',k)).join('')}</div>${body}
 ${!MY.h.length?B('sample','👀 नमूना भरकर देखें','all'):MY.h.some(x=>x.sm)?B('unsample','नमूने वाले शेयर हटाएँ','all'):''}
+${t===0?breakup(rows):''}
 <div class="tools">${B('go','Dividend','a','div')}${B('go','Tax','b','tax')}${B('go','Trade diary','c','diary')}${B('go','Excel आयात','d','import')}</div>`};
+/* asset breakup, best/worst, gold and silver ETF */
+const breakup=rows=>{if(!rows.length&&!PF.dep.length)return'';const h=hid(),money=n=>h?'₹ ••••':f(n),A={};
+const add=(n,v,c)=>{if(v>0)(A[n]=A[n]||{n,v:0,c}).v+=v};
+const K={0:['Shares','#4f46e5'],1:['Mutual Fund','#db2777'],3:['Gold','#d97706'],4:['US शेयर','#0891b2'],5:['बॉन्ड','#16a34a'],6:['Gold ETF','#eab308'],7:['Silver ETF','#94a3b8']};
+rows.forEach(r=>{const k=K[r.x.k]||['Other','#64748b'];add(k[0],r.v,k[1])});
+PF.dep.forEach(d=>add(d.t==='FD'?'FD':d.t==='RD'?'RD':'Post Office / अन्य',dep(d).v,d.t==='FD'?'#0d9488':d.t==='RD'?'#7c3aed':'#ea580c'));
+const L=Object.values(A).sort((a,b)=>b.v-a.v),T=L.reduce((s,a)=>s+a.v,0);if(!T)return'';let c=0;
+const g=L.map(a=>{const s=c;c+=a.v/T*100;return `${a.c} ${s}% ${c}%`}).join(',');
+let out=`<div class="card brk"><h3>Asset breakup</h3><div class="donut" style="background:conic-gradient(${g})"><div><small>कुल</small><b>${money(T)}</b></div></div>`+L.map(a=>`<div class="br" style="background:${a.c}1f"><i style="background:${a.c}"></i><span>${a.n}</span><b>${money(a.v)}</b><small>${(a.v/T*100).toFixed(1)}%</small></div>`).join('')+'</div>';
+const sh=rows.filter(r=>r.x.k===0).sort((a,b)=>b.plp-a.plp);
+if(sh.length>1){const box=(r,cls,t)=>`<div class="bx ${cls}"><small>${t}</small><span>${esc(r.x.n)}</span><b>${r.plp>=0?'+':''}${r.plp.toFixed(1)}%</b><small>${h?'••••':(r.pl>=0?'+':'-')+f(Math.abs(r.pl))}</small></div>`;
+out+=`<div class="card brk"><h3>Performance insights</h3><div class="two">${box(sh[0],sh[0].plp>=0?'g':'r','▲ Best')}${box(sh[sh.length-1],sh[sh.length-1].plp>=0?'g':'r','▼ Worst')}</div></div>`}
+const etf=rows.filter(r=>r.x.k===6||r.x.k===7);
+if(etf.length)out+=`<div class="card brk"><h3>Gold &amp; Silver ETF</h3><div class="two">${etf.map(r=>`<div class="bx ${r.x.k===6?'au':'ag'}"><small>${r.x.k===6?'Gold':'Silver'} ETF · ${r.x.q} units</small><span>${esc(r.x.n)}</span><b>${money(r.v)}</b><small>${h?'••••':(r.pl>=0?'+':'-')+f(Math.abs(r.pl))} (${r.plp.toFixed(1)}%)</small></div>`).join('')}</div></div>`;
+return out};
+document.head.insertAdjacentHTML('beforeend',`<style>.brk h3{margin:0 0 8px}.donut{width:170px;height:170px;border-radius:50%;margin:8px auto 10px;display:grid;place-items:center}.donut>div{width:118px;height:118px;border-radius:50%;background:var(--cd);display:grid;place-content:center;text-align:center}
+.br{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin-top:6px}.br i{width:12px;height:12px;border-radius:4px;flex:none}.br span{flex:1;font-weight:700}.br small{width:44px;text-align:right}
+.brk .two{display:flex;flex-wrap:wrap;gap:10px}.bx{flex:1 1 130px;min-width:0;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;color:#1e1b4b}.bx b{font-size:18px}.bx.g{background:#dcfce7}.bx.g b{color:#15803d}.bx.r{background:#fee2e2}.bx.r b{color:#b91c1c}.bx.au{background:#fef9c3}.bx.ag{background:#e2e8f0}</style>`);
 /* add / edit one holding */
-const KN=[[0,'शेयर'],[1,'Mutual Fund'],[3,'Gold'],[4,'US शेयर'],[5,'बॉन्ड']];
+const KN=[[0,'शेयर'],[1,'Mutual Fund'],[3,'Gold'],[4,'US शेयर'],[5,'बॉन्ड'],[6,'Gold ETF'],[7,'Silver ETF']];
 V_.pfstock=()=>{const x=editI==null?null:MY.h[editI],k=x?x.k:addKind;return `<div class="fm">${x?`<h3>${esc(x.n)}</h3>`:''}<label>किस तरह का</label>${pills('fk',KN.map(([v,t])=>[String(v),t]),String(k))}<label for="fac">Account</label><select class="in" id="fac">${accs().map(a=>`<option ${a===(x?accOf(x):PF.sel||MA)?'selected':''}>${esc(a)}</option>`).join('')}</select>${inp('fn','Company / Scheme Name',x&&x.n,0,'नाम लिखें')}${dat('fd','Investment Date',x?x.bd:today())}${inp('fb','Investment Price (₹)',x&&x.b,1)}${inp('fq','Quantity',x&&x.q,1)}${inp('fc','आज का भाव (₹)',x&&x.c,1,'खाली = खरीद भाव')}${inp('fp','कल का भाव (₹)',x&&x.p,1,'Day\'s P&L के लिए')}${sv('savestock')}${x?`<div class="bt">${B('sellone','Sell','sb',editI)}${B('delstock','Delete','del',editI)}</div>`:''}</div>`};
 V_.pfedit=()=>{const r=held().filter(o=>o.x.k!==2);return bar('Edit Stocks',B('back','✓ Done','sv sm'))+(r.length?r.map(({x,i})=>`<div class="row2">${B('edit',`<b>${esc(x.n)}</b><small>Qty ${x.q} · ₹${x.b} · ${x.bd?nice(x.bd):'तारीख़ नहीं'}</small>`,'grow',i)}${B('delstock',BIN,'ib',i,'Delete')}</div>`).join(''):empty('अभी कोई शेयर नहीं'))};
 V_.pfsell=()=>{const r=held().filter(o=>o.x.k!==2);return bar('Sell Stocks',B('back','✓ Done','sv sm'))+(r.length?r.map(({x,i})=>`<div class="row2"><div class="grow"><b>${esc(x.n)}</b><small>Qty ${x.q} · Avg ${x.b} · ${esc(accOf(x))}</small></div>${B('sellone','Sell','sb',i)}</div>`).join(''):empty('बेचने को कुछ नहीं'))};
@@ -1151,6 +1169,87 @@ ${S} .start button.opt *{color:#1e1b4b}${S} .start small,${S} .start p{color:#ff
 document.head.insertAdjacentHTML('beforeend','<style>'+c+'</style>');
 const prev=draw;draw=function(){prev();document.body.classList.toggle('st',!!document.querySelector('#app .start'))};
 draw();})();</script>
+<script>;(()=>{/* colour templates for the whole app */
+const T=[['rb','रंग-बिरंगा','linear-gradient(135deg,#4f46e5,#db2777,#f59e0b)'],['sunset','सूर्यास्त','linear-gradient(135deg,#f97316,#db2777,#7c3aed)',[12,335,40,280]],['sea','समुंदर','linear-gradient(135deg,#06b6d4,#2563eb,#14b8a6)',[190,215,170,245]],['spring','बहार','linear-gradient(135deg,#16a34a,#eab308,#ec4899)',[145,45,320,95]],['candy','कैंडी','linear-gradient(135deg,#ec4899,#8b5cf6,#06b6d4)',[325,265,190,30]],['royal','शाही','linear-gradient(135deg,#6d28d9,#d9a006,#1d4ed8)',[265,45,225,300]],
+['blue','नीला','#2563eb',217],['sky','आसमानी','#0ea5e9',199],['teal','फ़िरोज़ी','#0d9488',175],['green','हरा','#16a34a',145],['yellow','पीला','#d9a006',45],['orange','नारंगी','#ea580c',24],
+['mc','Moneycontrol','linear-gradient(135deg,#000 55%,#3b9cff 55%)'],['gr','Groww','linear-gradient(135deg,#fff 45%,#00b386 45%)'],['ao','Angel One','linear-gradient(135deg,#3f5bd9 55%,#fff 55%)']];
+const BR={mc:{page:'#1a1b20',card:'#232229',chip:'#2c2a32',line:'#383640',text:'#fff',sub:'#a5a7b4',acc:'#1c9cea',up:'#2fbf1f',dn:'#ff4a2a',bar:'#1a1b20',bt:'#fff',nav:'#000',nt:'#fff',on:'#1c9cea',hero:'#2c2a32',ht:'#fff',hup:'#2fbf1f'},
+gr:{page:'#ffffff',card:'#ffffff',chip:'#f4f5f7',line:'#e9e9eb',text:'#333639',sub:'#6f7180',acc:'#00996f',solid:'#00b386',up:'#00996f',dn:'#eb5531',bar:'#ffffff',bt:'#333639',nav:'#ffffff',nt:'#7c7e8c',on:'#5367ff',hero:'#ffffff',ht:'#333639',hup:'#00996f'},
+ao:{page:'#f4f5fa',card:'#ffffff',chip:'#eef0f8',line:'#e4e7f0',text:'#1f2937',sub:'#66728a',acc:'#3f5bd9',up:'#178f7a',dn:'#d5504f',bar:'#f4f5fa',bt:'#1f2937',nav:'#ffffff',nt:'#44526b',on:'#3f5bd9',hero:'#2b3a4e',ht:'#fff',hup:'#3fc1ad'}};
+let S={id:'rb',own:['#e11d48','#7c3aed','#0d9488']};
+try{const o=JSON.parse(localStorage.getItem('msmtpl'));if(o&&(o.id==='own'||T.some(t=>t[0]===o.id)))S.id=o.id;if(o&&Array.isArray(o.own)&&o.own.length===3&&o.own.every(c=>/^#[0-9a-f]{6}$/i.test(c)))S.own=o.own}catch(e){}
+try{localStorage.removeItem('msmclr')}catch(e){}
+const hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;let H=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));H=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;H=(H*60+360)%360}return[H,s,l]};
+const std=v=>v.replace(/color\(srgb ([^)]+)\)/g,(m,a)=>{const [r,g,b,al=1]=a.split(/[ \/]+/).filter(Boolean).map(Number);return `rgba(${r*255}, ${g*255}, ${b*255}, ${al})`});
+const parse=v=>{v=std(v||'');const a=v.match(/[\d.]+/g);if(!a||!/^rgb/.test(v))return null;const [r,g,b,al=1]=a.map(Number);const [H,s,l]=hsl(r,g,b);return{H,s,l,al}};
+const isG=c=>c&&c.H>80&&c.H<175&&c.s>.35&&c.l<.86,isR=c=>c&&(c.H>345||c.H<12)&&c.s>.45&&c.l<.82;
+let done=[];
+const set=(e,k,v)=>{done.push([e,k,e.style.getPropertyValue(k),e.style.getPropertyPriority(k)]);e.style.setProperty(k,v,'important')};
+const revert=()=>{for(let i=done.length-1;i>=0;i--){const [e,k,v,p]=done[i];v?e.style.setProperty(k,v,p):e.style.removeProperty(k)}done=[]};
+const still=document.createElement('style');document.head.appendChild(still);
+const hues=()=>{if(S.id==='own'){const h=S.own.map(c=>hsl(...[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))[0]);return[h[0],h[1],h[2],h[0]]}const t=T.find(t=>t[0]===S.id);return t&&t[3]};
+function byHue(h){const map=str=>str.replace(/rgba?\(([^)]+)\)/g,(m,a)=>{const [r,g,b,al=1]=a.split(/[ ,\/]+/).filter(Boolean).map(Number);const [H,s,l]=hsl(r,g,b);if(s<.08)return m;return `hsla(${Array.isArray(h)?h[Math.floor(((H+25)%360)/90)]:h+((H%60)-30)*.35},${Math.min(85,s*100)}%,${l*100}%,${al})`});
+const plan=[];for(const e of [document.documentElement,document.body,...document.body.querySelectorAll('*')]){if(e.closest('[data-keep]')||/^(STYLE|SCRIPT)$/.test(e.tagName))continue;const c=getComputedStyle(e),t=(e.childElementCount?'':e.textContent).trim(),money=/^[▲▼+\-−]|%/.test(t);
+for(const k of ['background-color','background-image','border-top-color','border-bottom-color','border-left-color','border-right-color','box-shadow','color']){const v=std(c.getPropertyValue(k));if(!v||!v.includes('rgb')||/url\(/.test(v))continue;if(k==='color'){const p=parse(v);if(money||isG(p)||isR(p))continue}const n=map(v);if(n!==v)plan.push([e,k,n])}}
+plan.forEach(x=>set(...x))}
+function byBrand(P){const solid=P.solid||P.acc,W=innerWidth,plan=[],ctx=new Map();
+const put=(e,k,v)=>plan.push([e,k,v]);
+const hero=[...document.querySelectorAll('#app main *')].find(e=>{const r=e.getBoundingClientRect();return r.width>W*.8&&r.height>85&&r.height<185&&/Sensex/.test(e.textContent)&&/बाज़ार/.test(e.textContent)});
+put(document.documentElement,'background-color',P.page);
+for(const e of [document.body,...document.body.querySelectorAll('*')]){
+ if(/^(STYLE|SCRIPT|OPTION)$/.test(e.tagName)||e.closest('[data-keep]'))continue;
+ const svg=e.closest('svg'),up=e.parentElement,pc=ctx.get(up)||'page';
+ if(svg){if(pc==='keep')continue;const big=svg.getBoundingClientRect().width>44;if(big)continue;const col=pc==='solid'?'#ffffff':pc==='nav'?P.nt:pc==='navon'?P.on:pc==='hero'?P.ht:pc==='bar'?P.bt:null;if(!col)continue;const c=getComputedStyle(e);put(e,'color',col);if(c.stroke!=='none')put(e,'stroke',col);if(c.fill!=='none'&&c.fill!=='rgba(0, 0, 0, 0)'&&e.tagName!=='svg')put(e,'fill',col);continue}
+ const c=getComputedStyle(e),r=e.getBoundingClientRect(),bc=parse(c.backgroundColor),gi=std(c.backgroundImage),grad=/gradient/.test(gi)&&!/url\(|conic/.test(gi),has=!/url\(|conic/.test(gi)&&((bc&&bc.al>.05)||grad);
+ let here=pc;
+ if(e===document.body||e.id==='app'||e.tagName==='MAIN'){put(e,'background-color',P.page);put(e,'background-image','none');here='page'}
+ else if(e.tagName==='NAV'){here='nav';put(e,'background-color',P.nav);put(e,'background-image','none');put(e,'border-top','1px solid '+P.line)}
+ else if(pc==='nav'||pc==='navon'){if(e.getAttribute('aria-current'))here='navon';if(has){put(e,'background-color','transparent');put(e,'background-image','none')}}
+ else if(e.classList.contains('top')){here='bar';put(e,'background-color',P.bar);put(e,'background-image','none');put(e,'border-color',P.line)}
+ else if(e===hero){here='hero';put(e,'background-color',P.hero);put(e,'background-image','none');put(e,'border','1px solid '+P.line)}
+ else if(has&&r.width>=20&&r.height>=20){
+  const chosen=e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-selected')==='true';
+  let first=bc;if(grad){const m=gi.match(/rgba?\([^)]+\)/);first=m&&parse(m[0])}
+  const strong=first&&first.al>.6&&first.s>.35&&first.l<.66;
+  if(strong&&!chosen&&r.width<64&&r.height<64&&!e.textContent.trim()&&e.querySelector('svg')){here='keep'}
+  else if((chosen||(e.tagName==='BUTTON'&&strong))&&r.height<70){here='solid';put(e,'background-color',isR(first)&&!chosen?P.dn:solid);put(e,'background-image','none')}
+  else if(pc==='bar'){put(e,'background-color','transparent');put(e,'background-image','none')}
+  else if(r.width>=W-2&&r.height>400&&first&&first.al<.95){}
+  else if(r.width>=W-2&&r.height>400){put(e,'background-color',P.page);put(e,'background-image','none')}
+  else if(pc!=='hero'){const big=r.width>55&&r.height>30;here=pc==='solid'?'solid':big?'card':'chip';if(pc!=='solid'){put(e,'background-color',big?P.card:P.chip);put(e,'background-image','none');if(big){put(e,'border-color',P.line);if(c.borderTopStyle==='none'&&parseFloat(c.borderTopLeftRadius)>=8)put(e,'border','1px solid '+P.line);put(e,'box-shadow','none')}}}
+ }else if(c.borderTopStyle!=='none'||c.borderBottomStyle!=='none'||c.borderLeftStyle!=='none')put(e,'border-color',P.line);
+ ctx.set(e,here);
+ if(e.tagName==='IMG'&&S.id==='mc'){put(e,'mix-blend-mode','normal');put(e,'border-radius','10px')}
+ const tc=parse(c.color),txt=(e.childElementCount?'':e.textContent).trim(),money=/^[▲▼+\-−]|%/.test(txt);let col;
+ if(here==='keep')continue;
+ if(here==='solid')col='#ffffff';
+ else if(here==='nav')col=P.nt;else if(here==='navon')col=P.on;
+ else if(here==='bar')col=P.bt;
+ else if(isG(tc))col=here==='hero'?P.hup:P.up;else if(isR(tc))col=P.dn;
+ else if(here==='hero')col=money?P.hup:P.ht;
+ else if(tc&&tc.s>.4&&tc.l>.25&&tc.l<.75)col=P.acc;
+ else if(tc&&tc.l>.35&&tc.l<.75)col=P.sub;else col=P.text;
+ put(e,'color',col);
+ if(e.tagName==='INPUT'||e.tagName==='SELECT'||e.tagName==='TEXTAREA'){put(e,'background-color',P.chip);put(e,'border-color',P.line)}
+}
+plan.forEach(x=>set(...x))}
+let busy=0;
+function apply(){busy=0;revert();const br=BR[S.id],h=!br&&hues();still.textContent=br||h?'*,*::before,*::after{transition:none!important}':'';
+if(br){still.textContent+=`body::before,body::after,#app main::before{display:none!important}.donut>div{background:${br.card}!important}`;byBrand(br)}else if(h!==undefined&&h!==false&&h!==null)byHue(h);
+document.querySelector('meta[name=theme-color]')?.setAttribute('content',br?br.bar:'#4f46e5')}
+const later=()=>{if(!busy){busy=1;requestAnimationFrame(apply)}};
+new MutationObserver(()=>{if(S.id!=='rb'||done.length)later()}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',()=>{if(S.id!=='rb')setTimeout(later,0)});
+addEventListener('resize',later);
+const save=()=>{try{localStorage.setItem('msmtpl',JSON.stringify(S))}catch(e){}draw();apply()};
+const tile=([id,n,dot])=>`<button type="button" data-tpl="${id}" aria-pressed="${S.id===id}"><i style="background:${dot}"></i>${n}</button>`;
+const grid=()=>`<h2>Templates (ऐप का रंग)</h2><div class="card" data-keep="1"><div class="tplg">${T.map(tile).join('')}</div><b class="tplh">अपना रंग बनाएँ</b><div class="tplc">${S.own.map((c,i)=>`<input type="color" data-tplc="${i}" value="${c}" aria-label="रंग ${i+1}">`).join('')}</div><button type="button" class="tplm" data-tpl="own" aria-pressed="${S.id==='own'}">मेरा रंग लगाएँ</button></div>`;
+document.head.insertAdjacentHTML('beforeend',`<style>.card[data-keep]{background:#fff!important;color:#141b45!important}.tplg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tplg button{border:2px solid #0000;border-radius:14px;background:#fff;color:#141b45;padding:8px 2px;font:inherit;font-size:12px;font-weight:700;min-width:0;overflow-wrap:anywhere}.tplg i{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 5px;border:1px solid #0002}.tplg [aria-pressed=true]{border-color:#141b45;box-shadow:0 3px 10px #0003}
+.tplh{display:block;margin:12px 0 6px}.tplc{display:flex;gap:10px}.tplc input{flex:1;min-width:0;height:46px;border:0;background:none;padding:0}.tplm{width:100%;margin-top:8px;border:2px solid #0000;border-radius:12px;padding:11px;background:#141b45;color:#fff;font:inherit;font-weight:800}.tplm[aria-pressed=true]{border-color:#fbbf24}</style>`);
+const st=V_.settings;V_.settings=()=>grid()+st();
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tpl]');if(!t)return;e.stopPropagation();S.id=t.dataset.tpl;save()},true);
+document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.tplc;if(i===undefined)return;S.own[+i]=e.target.value;S.id='own';save()},true);
+draw();apply()})();</script>
 
 <script>
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
