@@ -1270,7 +1270,7 @@ catch(e){say(location.hostname.endsWith('github.io')?'✕ भाव नहीं
 /* live prices everywhere: indices, market list, holdings, watchlist */
 const IX=[['NSE_INDEX|Nifty 50','Nifty','NIFTY 50'],['BSE_INDEX|SENSEX','Sensex','SENSEX'],['NSE_INDEX|Nifty Bank','Bank Nifty','BANK NIFTY']];
 const MK={Reliance:'RELIANCE','HDFC Bank':'HDFCBANK','Tata Motors':'TMPV',ITC:'ITC',Infosys:'INFY','Tata Steel':'TATASTEEL'};
-let LV={},at='',bad=false,busy=false,miss=[],ik={};const tried=new Set();
+let why='',LV={},at='',bad=false,busy=false,miss=[],ik={};const tried=new Set();
 try{ik=JSON.parse(localStorage.getItem('msm_ik')||'{}')}catch(e){}
 const api=async u=>{const r=await fetch('https://api.upstox.com'+u,{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;return (await r.json()).data};
 const norm=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(limited|ltd|the)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -1282,21 +1282,21 @@ if(one.size!==1)return'';ik[k]=(hit.find(x=>x.exchange==='NSE')||hit[0]).instrum
 const mineH=()=>MY.h.filter(x=>[0,3,6,7].includes(x.k));
 async function refresh(){if(!get()||busy||document.hidden)return;busy=true;try{
 const names=[...new Set([...mineH().map(x=>x.n),...X.watch.map(w=>w.n)])],keys=new Set(IX.map(a=>a[0])),map={},no=[];
-for(const [show,sym] of Object.entries(MK)){const key=await find(sym);if(key){map['m:'+show]=key;keys.add(key)}}
-for(const n of names){const key=await find(n);if(key){map[n]=key;keys.add(key)}else no.push(n)}
+for(const [show,sym] of Object.entries(MK)){const key=await find(sym).catch(()=>'');if(key){map['m:'+show]=key;keys.add(key)}}
+for(const n of names){const key=await find(n).catch(()=>'');if(key){map[n]=key;keys.add(key)}else no.push(n)}
 const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent([...keys].slice(0,500).join(',')))||{};
 const by={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)by[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});
 const nv={};IX.forEach(a=>{if(by[a[0]])nv[a[0]]=by[a[0]]});for(const n in map)if(by[map[n]])nv[n]=by[map[n]];
 let changed=false;mineH().forEach(x=>{const q=nv[x.n];if(q&&(x.c!==q.p||(q.cp&&x.p!==q.cp))){x.c=q.p;if(q.cp)x.p=q.cp;changed=true}});if(changed)keep();
 let wch=false;X.watch.forEach(w=>{const q=nv[w.n];if(q&&w.c!==q.p){w.c=q.p;wch=true}});if(wch)keepX();
-LV=nv;miss=no;bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
+LV=nv;miss=no;bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 if((changed||wch)&&['port','watch','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))draw();
-}catch(e){bad=true}busy=false;show()}
+}catch(e){bad=true;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=q=>q.cp?(q.p-q.cp)/q.cp*100:0;
 const chg=q=>q.cp?`<i class="${pct(q)<0?'dn':'up'}">${pct(q)<0?'▼':'▲'}${Math.abs(pct(q)).toFixed(2)}%</i>`:'';
 const put=(e,h)=>{if(e&&e.dataset.lv!==h){e.innerHTML=h;e.dataset.lv=h}};
-function show(){if(!get()||!at)return;const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
+function show(){if(!get())return;if(!at){if(bad){const h=`<span><b class="dn">● असली भाव नहीं आए${why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
 const head=`<span><b class="${bad?'dn':'up'}">● ${bad?'भाव रुके':'LIVE'} ${at}</b></span>`;
 const bits=head+live.map(a=>`<span>${a[1]} ${num2(LV[a[0]].p)} ${chg(LV[a[0]])}</span>`).join('');
 document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,bits+bits));
@@ -1307,7 +1307,7 @@ if(cur==='market')for(const n in MK){const q=LV['m:'+n],v=document.querySelector
 document.querySelectorAll('#app .nh main *').forEach(e=>{if(!e.children.length&&e.textContent.startsWith('नमूना: बाज़ार'))e.textContent='सोना, चाँदी और कमोडिटी के भाव अभी नमूना हैं।'});
 if(['home','market','port','watch','my'].includes(cur))document.querySelectorAll('#app .demo').forEach(e=>{const t=cur==='port'||cur==='watch'?'भाव Upstox से अपने-आप भरते हैं। जिनका नाम नहीं मिला, उनका भाव पुराना रहेगा।':'ऊपर के Nifty, Sensex और शेयर भाव असली हैं। बाकी आँकड़े और ग्राफ़ नमूना।';if(e.textContent!==t)e.textContent=t})}
 const dr=draw;draw=function(){dr();show()};
-setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
+setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-upx]');if(!t)return;const a=t.dataset.upx;
 if(a==='test'){test();return}
 if(a==='save'){const v=document.getElementById('upxt').value.trim();if(v.length<20){say('पूरा Token paste करें');return}try{localStorage.setItem(K,v)}catch(x){say('✕ Save नहीं हुआ');return}msg='Save हो गया। भाव अपने-आप आते रहेंगे।';tried.clear();setTimeout(refresh,0)}
