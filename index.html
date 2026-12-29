@@ -7,6 +7,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>body{margin:0;font:14px system-ui,sans-serif}:root{color-scheme:light}[hidden]{display:none!important}</style>
+<style id="boot">body{visibility:hidden}</style>
+<script>setTimeout(()=>{const b=document.getElementById('boot');if(b)b.remove()},6000)</script>
 <title>My Share Market AI</title>
 <style>
 :root{--hd:#0c1650;--bt:#12994a;--hl:#6d35e0;--cd:#fff;--bg:#eef1fb;--fg:#141b45;--mut:#5d6689;--ln:#e1e5f5;--up:#078a43;--dn:#d1233a;color-scheme:light}
@@ -1304,7 +1306,7 @@ const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionD
 const pct=q=>q.cp?(q.p-q.cp)/q.cp*100:0;
 const chg=q=>q.cp?`<i class="${pct(q)<0?'dn':'up'}">${pct(q)<0?'▼':'▲'}${Math.abs(pct(q)).toFixed(2)}%</i>`:'';
 const put=(e,h)=>{if(e&&e.dataset.lv!==h){e.innerHTML=h;e.dataset.lv=h}};
-function show(){plusMarks();charts();gidx();gtick();document.querySelectorAll('#app .wr[data-wr]').forEach(r=>{const w=X.watch[+r.dataset.wr];if(w)put(r.querySelector('.wv'),vals(w))});if(!get())return;if(!at){if(bad){const h=`<span><b class="dn">● ${why===' (401)'?'Upstox Token is wrong or expired':why===' (429)'?'Upstox limit reached, wait a minute':'Live prices not received'+why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
+function show(){plusMarks();charts();gidx();gtick();document.querySelectorAll('#app .wr[data-wr]').forEach(r=>{const w=X.watch[+r.dataset.wr];if(w)put(r.querySelector('.wv'),vals(w))});if(!get())return;if(!at){if(!bad){const h='<span><b>● Loading live prices…</b></span>';document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}else{const h=`<span><b class="dn">● ${why===' (401)'?'Upstox Token is wrong or expired':why===' (429)'?'Upstox limit reached, wait a minute':'Live prices not received'+why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
 const head=`<span><b class="${bad?'dn':'up'}">● ${bad?'भाव रुके':'LIVE'} ${at}</b></span>`;
 const bits=head+live.map(a=>`<span>${a[1]} ${num2(LV[a[0]].p)} ${chg(LV[a[0]])}</span>`).join('');
 document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,bits+bits));
@@ -1451,7 +1453,7 @@ for(let i=alerts.length-1;i>=0;i--){const a=alerts[i],q=LV[a.n];if(!q||(a.up?q.p
 document.head.insertAdjacentHTML('beforeend','<style>.dov.gsh{display:flex;align-items:flex-end;padding:0}.gbx{width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;background:var(--cd);color:var(--fg);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}.gsh.full .gbx{height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column}.ghd{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e5e7eb;border-radius:16px;padding:14px;font-weight:700}.gpx{text-align:right;display:grid}.gpx small{font-weight:600}.gpx .up{color:#00956f}.gpx .dn{color:#d8472b}.gli{display:flex;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid #e9ebef;background:none;color:inherit;font:inherit;padding:16px 2px;text-align:left}.gli input{width:20px;height:20px;accent-color:#6d28d9}.gok{width:100%;border:0;border-radius:10px;background:#6d28d9;color:#fff;font:inherit;font-weight:800;padding:14px;margin-top:14px;flex:none}.gx{width:100%;border:0;background:none;color:#7c7e8c;font:inherit;font-weight:700;padding:12px;margin-top:4px}.gtip{margin-top:12px;font-size:14px;min-height:22px}.gtip b{font-size:18px}.gtip .up{color:#00956f;font-weight:700}.gtip .dn{color:#d8472b;font-weight:700}.gtip small{color:#7c7e8c;float:right}.gplot{position:relative;touch-action:none;user-select:none}.gplot svg{display:block}.gvl{position:absolute;top:0;bottom:0;width:1px;background:#64748b}.gdot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #fff}.gch{min-height:190px;display:grid;align-content:center;text-align:center;margin-top:12px}.ghl{display:flex;justify-content:space-between;font-size:12.5px;color:#7c7e8c}.grg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}.grg button{border:1px solid #e5e7eb;background:none;color:inherit;font:inherit;border-radius:20px;padding:7px 11px;font-size:13px}.grg button[aria-pressed=true]{border-color:#6d28d9;color:#6d28d9;font-weight:800}#galp,#gnm{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:2px solid #6d28d9;background:transparent;color:inherit;font:inherit;margin-top:12px}.gmsg{font-size:13px;color:#7c7e8c;margin:8px 0}.gal{display:flex;justify-content:space-between;align-items:center}.gal button,.get button,.ger button{border:0;background:none;color:inherit;width:40px;height:40px;display:grid;place-items:center;padding:0}.get{display:flex;align-items:center;gap:8px}.get h3{flex:1;margin:0}.gel{flex:1;overflow:auto;min-height:0}.ger{display:flex;align-items:center;gap:10px;border-bottom:1px solid #eef0f3;padding:8px 0;background:var(--cd)}.ger.mv{box-shadow:0 4px 14px rgba(0,0,0,.2)}.gdr{touch-action:none;cursor:grab;color:#7c7e8c;width:36px;height:40px;display:grid;place-items:center}.gen{flex:1;min-width:0}.gbn{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:120;display:flex;gap:10px;align-items:center;background:#1f2230;color:#fff;border-radius:14px;padding:14px}.gbn span{flex:1}.gbn button{border:0;border-radius:8px;background:#6d28d9;color:#fff;font:inherit;font-weight:800;padding:8px 14px}</style>');
 /* a share on the Shares page opens the same live sheet as the Watchlist */
 window.msmStock=(n,k)=>{if(k)ik[n.toLowerCase()]=k;else if(MK[n])ik[n.toLowerCase()]='NSE_EQ|'+MK[n];stockOpen({n,nm:n,c:0})};
-const dr=draw;draw=function(){document.body.classList.toggle('wpg',cur==='watch');if(cur!=='watch'){wso=false;wnew=false;wed=false;wq='';wres=[];wnote=''}dr();ghead();en();show();en()};
+const dr=draw;draw=function(){document.body.classList.toggle('wpg',cur==='watch');if(cur!=='watch'){wso=false;wnew=false;wed=false;wq='';wres=[];wnote=''}dr();ghead();en();show();en();if(window.msmFill)window.msmFill()};
 setTimeout(en,0);
 setInterval(refresh,1500);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-upx]');if(!t)return;const a=t.dataset.upx;
@@ -1488,6 +1490,7 @@ async function tick(){if(busy||cur!=='home'||!get()||document.hidden||Date.now()
 function mine(){if(!get())return;if(cur==='home'){document.querySelectorAll('#app button.nr[data-my]').forEach(r=>{const q=(window.LVQ||{})[r.dataset.my]||(window.LVQ||{})['m:'+r.dataset.my];const sm=r.querySelector('small');if(!q){const v=r.querySelector('b'),i=r.querySelector('em');if(v&&v.textContent!=='—')v.textContent='—';if(i&&i.textContent)i.textContent='';if(sm&&/^(नमूना|Sample)$/.test(sm.textContent))sm.textContent='NSE';return}if(sm&&/^(नमूना|Sample)$/.test(sm.textContent))sm.textContent='NSE';const v=r.querySelector('b'),i=r.querySelector('em'),d=q.cp?(q.p-q.cp)/q.cp*100:null,t='₹'+nf(q.p),c=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==c)i.textContent=c;i.className=d<0?'dn':'up'}})}
 if(cur==='home'&&get())document.querySelectorAll('#app main *').forEach(e=>{if(!e.children.length&&/market and commodity prices|commodity prices are samples|बाज़ार और कमोडिटी|कमोडिटी के भाव अभी/.test(e.textContent))e.hidden=true});
 const ok=cur==='ipo'?document.querySelector('#app .lipo'):cur==='home';document.querySelectorAll('#app main>.demo,#app main .demo').forEach(e=>{if(cur==='home')e.hidden=!!ok})}
+window.msmFill=()=>{paint();mine();note()};
 setInterval(tick,1500);setInterval(()=>{paint();mine();note()},300);
 })();</script>
 <script>;(()=>{/* real IPOs from Upstox, shown in the same IPO design; nothing is made up: what Upstox does not give stays blank */
@@ -1563,6 +1566,8 @@ document.documentElement.lang='en';all(document.body)})();</script>
 :root.plain #app .nopen{background:#fff!important;border:1px solid #e9ebef;box-shadow:none!important;color:#1f2230!important}</style>
 
 <script>
+/* show the screen only after the whole app has loaded, so the old first draft never flashes */
+{const b=document.getElementById('boot');if(b)b.remove()}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* phone back button goes one page back inside the app */
 history.pushState(1,'');
