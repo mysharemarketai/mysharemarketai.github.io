@@ -1278,6 +1278,7 @@ const IX=[['NSE_INDEX|Nifty 50','Nifty','NIFTY 50'],['BSE_INDEX|SENSEX','Sensex'
 const MK={Reliance:'INE002A01018','HDFC Bank':'INE040A01034','Tata Motors':'INE155A01022',ITC:'INE154A01025',Infosys:'INE009A01021','Tata Steel':'INE081A01020'};
 let sig='',why='',LV={},at='',bad=false,busy=false,miss=[],ik={};const tried=new Set();
 try{ik=JSON.parse(localStorage.getItem('msm_ik')||'{}')}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('msm_lq')||'null');if(s&&s.nv){LV=s.nv;at=s.at;bad=true;window.LVQ=LV;window.msmQ=s.by||{}}}catch(e){}
 const api=async u=>{const r=await fetch('https://api.upstox.com'+u,{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;return (await r.json()).data};
 const norm=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(limited|ltd|the)\b/g,'').replace(/[^a-z0-9]/g,'');
 /* accept a share only when exactly one company matches its name or symbol, so a wrong price is never filled in */
@@ -1289,21 +1290,21 @@ const mineH=()=>MY.h.filter(x=>[0,3,6,7].includes(x.k));
 let wait=0,drawn=0,due=false;
 async function refresh(){if(!get()||busy||document.hidden||Date.now()<wait)return;busy=true;try{
 const names=[...new Set([...mineH().map(x=>x.n),...X.watch.map(w=>w.n)])],keys=new Set(IX.map(a=>a[0])),map={},no=[];
-for(const show in MK){const key='NSE_EQ|'+MK[show];map['m:'+show]=key;keys.add(key);ik[show.toLowerCase()]=key}
+for(const show in MK){const key='NSE_EQ|'+MK[show];map['m:'+show]=key;keys.add(key);ik[show.toLowerCase()]=key}(window.msmCK||[]).forEach(k=>keys.add(k));
 for(const n of names){const key=await find(n).catch(()=>'');if(key){map[n]=key;keys.add(key)}else no.push(n)}
 const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent([...keys].slice(0,500).join(',')))||{};
 const by={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)by[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});
 const nv={};IX.forEach(a=>{if(by[a[0]])nv[a[0]]=by[a[0]]});for(const n in map)if(by[map[n]])nv[n]=by[map[n]];
 let changed=false;mineH().forEach(x=>{const q=nv[x.n];if(q&&(x.c!==q.p||(q.cp&&x.p!==q.cp))){x.c=q.p;if(q.cp)x.p=q.cp;changed=true}});if(changed)keep();
 let wch=false;X.watch.forEach(w=>{const q=nv[w.n];if(q&&w.c!==q.p){w.c=q.p;wch=true}});if(wch)keepX();
-LV=nv;miss=no;window.LVQ=nv;const sg=Object.keys(MK).map(n=>nv['m:'+n]?Math.sign(nv['m:'+n].p-nv['m:'+n].cp):'').join();if(sg!==sig){sig=sg;if(cur==='market')draw()}setTimeout(en,0);bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+LV=nv;miss=no;window.LVQ=nv;window.msmQ=by;const sg=Object.keys(MK).map(n=>nv['m:'+n]?Math.sign(nv['m:'+n].p-nv['m:'+n].cp):'').join();if(sg!==sig){sig=sg;if(cur==='market')draw()}setTimeout(en,0);bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});try{localStorage.setItem('msm_lq',JSON.stringify({at,nv,by}))}catch(e){}
 due=due||changed||wch;if(due&&Date.now()-drawn>5000&&['port','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)){due=false;drawn=Date.now();draw()}
 }catch(e){bad=true;if(e===429)wait=Date.now()+60000;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=q=>q.cp?(q.p-q.cp)/q.cp*100:0;
 const chg=q=>q.cp?`<i class="${pct(q)<0?'dn':'up'}">${pct(q)<0?'▼':'▲'}${Math.abs(pct(q)).toFixed(2)}%</i>`:'';
 const put=(e,h)=>{if(e&&e.dataset.lv!==h){e.innerHTML=h;e.dataset.lv=h}};
-function show(){plusMarks();charts();gidx();gtick();document.querySelectorAll('#app .wr[data-wr]').forEach(r=>{const w=X.watch[+r.dataset.wr];if(w)put(r.querySelector('.wv'),vals(w))});if(!get())return;if(!at){if(bad){const h=`<span><b class="dn">● असली भाव नहीं आए${why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
+function show(){plusMarks();charts();gidx();gtick();document.querySelectorAll('#app .wr[data-wr]').forEach(r=>{const w=X.watch[+r.dataset.wr];if(w)put(r.querySelector('.wv'),vals(w))});if(!get())return;if(!at){if(bad){const h=`<span><b class="dn">● ${why===' (401)'?'Upstox Token is wrong or expired':why===' (429)'?'Upstox limit reached, wait a minute':'Live prices not received'+why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
 const head=`<span><b class="${bad?'dn':'up'}">● ${bad?'भाव रुके':'LIVE'} ${at}</b></span>`;
 const bits=head+live.map(a=>`<span>${a[1]} ${num2(LV[a[0]].p)} ${chg(LV[a[0]])}</span>`).join('');
 document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,bits+bits));
@@ -1466,6 +1467,7 @@ const day=d=>d.toLocaleDateString('en-CA'),nf=n=>(+n).toLocaleString('en-IN',{mi
 const CM=[['GOLD','.nm.gold'],['SILVER','.nm.silver'],['COPPER',0],['CRUDEOIL',1],['NATURALGAS',2],['ZINC',3],['ALUMINIUM',4]];
 let keys={},found='',px={},wait=0;
 let why='';
+try{px=JSON.parse(localStorage.getItem('msm_px')||'{}')||{}}catch(e){}
 async function resolve(){const today=day(new Date());if(found===today)return;why='';
 const exp=x=>typeof x.expiry==='number'?day(new Date(x.expiry)):String(x.expiry||'').slice(0,10);
 for(const [n] of CM){const re=new RegExp('^'+n+' ?FUT','i');let seen=0;
@@ -1477,16 +1479,15 @@ if(Object.keys(keys).length)found=today;else wait=Date.now()+6e4}
 /* one short line under Gold/Silver when they are not live, so the cause is visible */
 function note(){const g=document.querySelector('#app .ntwo');if(cur!=='home'||!g||!get())return;let e=document.querySelector('#app .mcxw');const t=Object.keys(px).length?'':why?'Gold/Silver not live ('+why+')':'';
 if(!t){if(e)e.remove();return}if(!e){g.insertAdjacentHTML('afterend','<p class="mcxw" style="font-size:12px;color:#d8472b;margin:4px 2px"></p>');e=g.nextElementSibling}if(e.textContent!==t)e.textContent=t}
-function paint(){if(cur!=='home')return;CM.forEach(([n,sel])=>{const q=px[n];if(!q)return;const d=q.cp?(q.p-q.cp)/q.cp*100:null,cls=d<0?'dn':'up',ch=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';
+function paint(){if(cur!=='home')return;CM.forEach(([n,sel])=>{const q=px[n];if(!q){if(get()){const b=typeof sel==='string'?document.querySelector('#app .ntwo '+sel):document.querySelectorAll('#app .ncom button')[sel];if(b){const v=b.querySelector('strong,b'),i=b.querySelector('i');if(v&&v.textContent!=='—')v.textContent='—';if(i&&i.textContent)i.textContent='';b.querySelectorAll('em').forEach(e=>e.hidden=true)}}return}const d=q.cp?(q.p-q.cp)/q.cp*100:null,cls=d<0?'dn':'up',ch=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';
 const b=typeof sel==='string'?document.querySelector('#app .ntwo '+sel):document.querySelectorAll('#app .ncom button')[sel];if(!b)return;const v=b.querySelector('strong,b'),i=b.querySelector('i'),t='₹'+nf(q.p);
 if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==ch)i.textContent=ch;i.className=cls}b.querySelectorAll('em').forEach(e=>e.hidden=true)})}
 let busy=false;
-async function tick(){if(busy||cur!=='home'||!get()||document.hidden||Date.now()<wait)return;busy=true;try{await resolve();const ks=Object.values(keys);if(ks.length){const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent(ks.join(',')));
-for(const v of Object.values(d||{})){const n=Object.keys(keys).find(n=>keys[n]===v.instrument_token);if(n)px[n]={p:v.last_price,cp:v.cp}}if(!Object.keys(px).length)why='no price received'}}catch(e){why='price error '+e;wait=Date.now()+(e===429?6e4:1e4)}busy=false;paint()}
+async function tick(){if(busy||cur!=='home'||!get()||document.hidden||Date.now()<wait)return;busy=true;try{await resolve();window.msmCK=Object.values(keys);const q=window.msmQ||{};let got=false;for(const n in keys){const v=q[keys[n]];if(v){px[n]={p:v.p,cp:v.cp};got=true}}if(got){why='';try{localStorage.setItem('msm_px',JSON.stringify(px))}catch(e){}}}catch(e){why='price error '+e;wait=Date.now()+(e===429?6e4:1e4)}busy=false;paint()}
 /* home "My Stocks": live price from the main price layer; no sample notes once prices are real */
-function mine(){if(!get())return;if(cur==='home'){document.querySelectorAll('#app button.nr[data-my]').forEach(r=>{const q=(window.LVQ||{})[r.dataset.my]||(window.LVQ||{})['m:'+r.dataset.my];if(!q)return;const sm=r.querySelector('small');if(sm&&/^(नमूना|Sample)$/.test(sm.textContent))sm.textContent='NSE';const v=r.querySelector('b'),i=r.querySelector('em'),d=q.cp?(q.p-q.cp)/q.cp*100:null,t='₹'+nf(q.p),c=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==c)i.textContent=c;i.className=d<0?'dn':'up'}})}
-if(cur==='home'&&Object.keys(px).length)document.querySelectorAll('#app main *').forEach(e=>{if(!e.children.length&&/market and commodity prices|commodity prices are samples|बाज़ार और कमोडिटी|कमोडिटी के भाव अभी/.test(e.textContent))e.hidden=true});
-const ok=cur==='ipo'?document.querySelector('#app .lipo'):cur==='home'&&Object.keys(px).length;document.querySelectorAll('#app main>.demo,#app main .demo').forEach(e=>{if(cur==='home')e.hidden=!!ok})}
+function mine(){if(!get())return;if(cur==='home'){document.querySelectorAll('#app button.nr[data-my]').forEach(r=>{const q=(window.LVQ||{})[r.dataset.my]||(window.LVQ||{})['m:'+r.dataset.my];const sm=r.querySelector('small');if(!q){const v=r.querySelector('b'),i=r.querySelector('em');if(v&&v.textContent!=='—')v.textContent='—';if(i&&i.textContent)i.textContent='';if(sm&&/^(नमूना|Sample)$/.test(sm.textContent))sm.textContent='NSE';return}if(sm&&/^(नमूना|Sample)$/.test(sm.textContent))sm.textContent='NSE';const v=r.querySelector('b'),i=r.querySelector('em'),d=q.cp?(q.p-q.cp)/q.cp*100:null,t='₹'+nf(q.p),c=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==c)i.textContent=c;i.className=d<0?'dn':'up'}})}
+if(cur==='home'&&get())document.querySelectorAll('#app main *').forEach(e=>{if(!e.children.length&&/market and commodity prices|commodity prices are samples|बाज़ार और कमोडिटी|कमोडिटी के भाव अभी/.test(e.textContent))e.hidden=true});
+const ok=cur==='ipo'?document.querySelector('#app .lipo'):cur==='home';document.querySelectorAll('#app main>.demo,#app main .demo').forEach(e=>{if(cur==='home')e.hidden=!!ok})}
 setInterval(tick,1500);setInterval(()=>{paint();mine();note()},300);
 })();</script>
 <script>;(()=>{/* real IPOs from Upstox, shown in the same IPO design; nothing is made up: what Upstox does not give stays blank */
@@ -1518,7 +1519,7 @@ async function load(){if(busy||!get()||Date.now()-last<3e5)return;busy=true;err=
 const got=[];let ok=0;
 for(const s of ['open','upcoming','closed','listed'])for(const t of ['regular','sme']){try{const d=await api(`/v2/ipos?status=${s}&issue_type=${t}&page_number=1&records=${s==='listed'?15:30}`)||[];ok++;d.forEach(r=>got.push({...r,status:s,issue_type:t}))}catch(e){err=typeof e==='number'?'error '+e:'no internet'}}
 if(ok){const old={};raw.forEach(r=>old[r.id]=r);raw=got.map(r=>old[r.id]?{...old[r.id],...r}:r);err='';fill();redraw();
-for(const r of raw){if(r.full&&Date.now()-r.full<36e5)continue;await detail(r);await new Promise(f=>setTimeout(f,150))}
+let n=0;for(const r of raw){if(r.full&&Date.now()-r.full<216e5)continue;await detail(r);if(++n%10===0)save();await new Promise(f=>setTimeout(f,600))}
 fill();save();redraw();prices()}
 last=Date.now()-(ok?0:27e4);busy=false;if(!ok)redraw()}
 const dr=draw;draw=function(){dr();if(cur==='ipo'&&on)document.querySelectorAll('#app .demo').forEach(e=>{if(/डेमो: सारे|Demo: names/.test(e.textContent))e.remove()})};
@@ -1526,7 +1527,7 @@ window.msmIpo={note:()=>G.items.length?'Live from Upstox. GMP (unofficial) from 
 wait:()=>busy&&!raw.length,err:()=>err};
 function start(){if(!get())return;gmp();if(!on){try{raw=JSON.parse(localStorage.getItem(C))||[]}catch(e){}fill();redraw()}load()}
 setInterval(()=>{if(!get()){if(on){IPOS.length=0;demo.forEach(x=>IPOS.push(x));on=false;raw=[];redraw()}return}if(!document.hidden){start()}},4000);
-setInterval(()=>{if(on&&cur==='ipo'&&!document.hidden)prices()},3000);
+setInterval(()=>{if(on&&cur==='ipo'&&!document.hidden)prices()},15000);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-lchart]');if(!t)return;e.stopPropagation();const x=IPOS[+t.dataset.lchart];if(x&&x.key&&window.msmStock){document.querySelectorAll('.shx,.sh').forEach(e=>e.remove());window.msmStock(x[0],x.key)}},true);
 start()})();</script>
 <script>;(()=>{/* pages that only had made-up data are taken out until real data is connected */
