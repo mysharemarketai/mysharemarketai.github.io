@@ -1,0 +1,22 @@
+name: GMP update
+on:
+  schedule:
+    - cron: '30 3,6,9,13,16 * * *'   # 9:00, 12:00, 15:00, 19:00, 22:00 IST (free limit is 10 a day)
+  workflow_dispatch:
+  push:
+    paths: ['.github/gmp-run']
+permissions:
+  contents: write
+jobs:
+  gmp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/gmp.py
+        env:
+          IPOGURU_KEY: ${{ secrets.IPOGURU_KEY }}
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add gmp.json
+          git diff --cached --quiet || (git commit -m "GMP update" && git pull --rebase && git push)
