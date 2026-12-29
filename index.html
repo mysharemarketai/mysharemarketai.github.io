@@ -1533,8 +1533,43 @@ setInterval(()=>{if(!get()){if(on){IPOS.length=0;demo.forEach(x=>IPOS.push(x));o
 setInterval(()=>{if(on&&cur==='ipo'&&!document.hidden)prices()},15000);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-lchart]');if(!t)return;e.stopPropagation();const x=IPOS[+t.dataset.lchart];if(x&&x.key&&window.msmStock){document.querySelectorAll('.shx,.sh').forEach(e=>e.remove());window.msmStock(x[0],x.key)}},true);
 start()})();</script>
+<script>;(()=>{/* company news from the Upstox News API (same read-only token); headlines are shown as received, each with its publisher's site and link */
+const get=()=>{try{return localStorage.getItem('msm_upx')||''}catch(e){return''}};
+const C='msm_news',MK={Reliance:'INE002A01018','HDFC Bank':'INE040A01034','Tata Motors':'INE155A01022',ITC:'INE154A01025',Infosys:'INE009A01021','Tata Steel':'INE081A01020'};
+let list=[],last=0,busy=false,err='';try{list=JSON.parse(localStorage.getItem(C))||[]}catch(e){}
+/* my own shares first: watchlist and holdings, then the common ones; Upstox allows 30 in one request */
+function names(){let ik={};try{ik=JSON.parse(localStorage.getItem('msm_ik')||'{}')}catch(e){}const m=new Map();
+[...X.watch.map(w=>w.n),...MY.h.filter(x=>[0,3,6,7].includes(x.k)).map(x=>x.n)].forEach(n=>{const k=ik[n.toLowerCase()];if(k&&!m.has(k))m.set(k,n)});
+for(const n in MK){const k='NSE_EQ|'+MK[n];if(!m.has(k))m.set(k,n)}return new Map([...m].slice(0,30))}
+async function load(){if(busy||!get()||Date.now()-last<3e5)return;busy=true;last=Date.now();err='';
+try{const m=names(),r=await fetch('https://api.upstox.com/v2/news?category=instrument_keys&instrument_keys='+encodeURIComponent([...m.keys()].join(','))+'&page_size=100',{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;
+const d=(await r.json()).data||{},seen=new Set(),out=[];
+for(const k in d)for(const a of [].concat(d[k]||[])){const id=a.article_link||a.heading;if(!a.heading||seen.has(id))continue;seen.add(id);out.push({c:m.get(k)||'',h:a.heading,s:a.summary||'',u:a.article_link||'',t:+a.published_time||0})}
+list=out.sort((a,b)=>b.t-a.t).slice(0,60);try{localStorage.setItem(C,JSON.stringify(list))}catch(e){}}
+catch(e){err=typeof e==='number'?'error '+e:'no internet';last=Date.now()-24e4}
+busy=false;if(cur==='news')draw()}
+/* Hindi on demand: only the public headline and summary go to the free MyMemory translator */
+const SPK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ea7a0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+let HI={},now='';try{HI=JSON.parse(localStorage.getItem('msm_newshi')||'{}')}catch(e){}
+async function tr(t){if(!t)return'';const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|hi&q='+encodeURIComponent(t.slice(0,480)));const j=await r.json(),x=j&&j.responseData&&j.responseData.translatedText;if(!r.ok||+j.responseStatus!==200||!x||/MYMEMORY WARNING/i.test(x))throw 1;return x}
+const hush=()=>{now='';if(window.speechSynthesis)speechSynthesis.cancel()};
+function say(t){if(!window.speechSynthesis)return false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang));if(v)u.voice=v;u.onend=()=>{now=''};speechSynthesis.speak(u);return true}
+async function hear(i,btn){const n=list[i];if(!n)return;const id=n.u||n.h;if(now===id){hush();return}hush();now=id;const lab=btn.querySelector('span');
+try{if(!HI[id]){lab.textContent='…';HI[id]={h:await tr(n.h),s:await tr(n.s)};const k=Object.keys(HI);if(k.length>60)delete HI[k[0]];try{localStorage.setItem('msm_newshi',JSON.stringify(HI))}catch(e){}}}
+catch(e){now='';lab.textContent='Hindi not available now';return}
+const box=btn.closest('.nwi').querySelector('.nwh');box.textContent=HI[id].h+(HI[id].s?' — '+HI[id].s:'');box.hidden=false;lab.textContent='हिंदी में सुनें';if(now===id&&cur==='news')say(HI[id].h+'। '+HI[id].s)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-nhear]');if(t){e.stopPropagation();hear(+t.dataset.nhear,t)}},true);
+const site=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.hostname.replace(/^www\./,''):''}catch(e){return''}};
+const when=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+V_.news=()=>{if(!get())return '<p class="nwm">Add your Upstox token in Settings to see news.</p>';setTimeout(load,0);
+const msg=err?'News could not be loaded ('+err+').':!list.length?(busy||!last?'Loading news…':'No news in the last 7 days.'):'';
+return (msg?`<p class="nwm">${msg}</p>`:'')+list.map((n,i)=>{const s=site(n.u);return `<article class="nwi" data-noen><small><b>${esc(n.c)}</b> · ${esc(when(n.t))}</small><h3>${esc(n.h)}</h3><p>${esc(n.s)}</p><p class="nwh" hidden></p><div class="nwb"><button type="button" data-nhear="${i}">${SPK}<span>हिंदी में सुनें</span></button>${s?`<a href="${esc(n.u)}" target="_blank" rel="noopener">Read on ${esc(s)} ↗</a>`:''}</div></article>`}).join('')+(list.length?'<p class="nwm">News from Upstox. Hindi is a machine translation and can be wrong. Read the full story before acting on it.</p>':'')};
+TITLE.news='News';
+document.head.insertAdjacentHTML('beforeend','<style>.nwi{padding:14px 2px;border-bottom:1px solid #e9ebef}.nwi small{color:#7c7e8c}.nwi h3{margin:4px 0;font-size:15.5px;line-height:1.35}.nwi p{margin:0 0 6px;font-size:13px;color:#555867}.nwi a{font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none}.nwb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nwb button{display:flex;align-items:center;gap:6px;border:1px solid #fed7aa;background:#fff;color:#1f2230;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700}.nwi p.nwh{font-size:14.5px;line-height:1.55;color:#1f2230}:root[data-mode=dark] .nwi p.nwh{color:#f1f5f9}.nwm{text-align:center;color:#7c7e8c;font-size:13px;padding:14px}:root[data-mode=dark] .nwi p{color:#cbd5e1}</style>');
+const dr=draw;draw=function(){if(cur!=='news'&&now)hush();dr();if(cur==='news')document.querySelectorAll('#app main>.demo').forEach(e=>e.remove())};
+})();</script>
 <script>;(()=>{/* pages that only had made-up data are taken out until real data is connected */
-const DEAD=['news','screener','compare','world','hal','movers','flows','res','stock','etf','mf'];
+const DEAD=['screener','compare','world','hal','movers','flows','res','stock','etf','mf'];
 for(const k of DEAD)if(V_[k])V_[k]=()=>'<p class="lnote">Live data for this page is not connected yet.</p>';
 document.head.insertAdjacentHTML('beforeend','<style>'+DEAD.map(k=>`#app [data-go="${k}"]`).join(',')+',#app [data-tab="mk:2"],#app .row[data-my]>svg{display:none!important}</style>');
 const dr=draw;draw=function(){dr();if(cur==='market'){const s=document.querySelector('#app main .sec');if(s){const box=s.parentElement,h=box.previousElementSibling;if(h&&h.tagName==='H2')h.remove();box.remove()}}};
@@ -1555,7 +1590,7 @@ const HI=/[\u0900-\u097F]/,N=/\d[\d,.]*/g;
 function tr(t){const nums=t.match(N)||[];let i=0;const k=t.replace(N,'#');if(D[k]!==undefined)return D[k].replace(/#/g,m=>i<nums.length?nums[i++]:m);
 for(const [a,b] of R)if(a.test(t))return t.replace(a,b);
 return t.replace(/[\u0900-\u097F\u0970/]+/g,w=>W[w]!==undefined?W[w]:w)}
-const one=n=>{const v=n.nodeValue,t=v.trim();if(!t||!HI.test(t)||/^(SCRIPT|STYLE|TEXTAREA)$/.test((n.parentNode||{}).tagName))return;const r=tr(t);if(r!==t)n.nodeValue=v.replace(t,()=>r)};
+const one=n=>{const v=n.nodeValue,t=v.trim();if(!t||!HI.test(t)||(n.parentElement&&n.parentElement.closest('[data-noen]'))||/^(SCRIPT|STYLE|TEXTAREA)$/.test((n.parentNode||{}).tagName))return;const r=tr(t);if(r!==t)n.nodeValue=v.replace(t,()=>r)};
 const at=e=>{for(const a of ['placeholder','aria-label','title']){const v=e.getAttribute&&e.getAttribute(a);if(v&&HI.test(v)){const r=tr(v.trim());if(r!==v)e.setAttribute(a,r)}}};
 function all(x){if(x.nodeType===3)return one(x);if(x.nodeType!==1||/^(SCRIPT|STYLE)$/.test(x.tagName))return;at(x);const w=document.createTreeWalker(x,5);let n;while(n=w.nextNode())n.nodeType===3?one(n):at(n)}
 new MutationObserver(l=>{for(const m of l){if(m.type==='characterData')one(m.target);else if(m.type==='attributes')at(m.target);else m.addedNodes.forEach(all)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
