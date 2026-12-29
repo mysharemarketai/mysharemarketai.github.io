@@ -1280,7 +1280,8 @@ const d=await api('/v2/instruments/search?exchanges=NSE,BSE&segments=EQ&records=
 const hit=d.filter(x=>[x.trading_symbol,x.name,x.short_name].some(v=>norm(v)===q)),one=new Set(hit.map(x=>x.isin||x.instrument_key));tried.add(k);
 if(one.size!==1)return'';ik[k]=(hit.find(x=>x.exchange==='NSE')||hit[0]).instrument_key;try{localStorage.setItem('msm_ik',JSON.stringify(ik))}catch(e){}return ik[k]}
 const mineH=()=>MY.h.filter(x=>[0,3,6,7].includes(x.k));
-async function refresh(){if(!get()||busy||document.hidden)return;busy=true;try{
+let wait=0,drawn=0,due=false;
+async function refresh(){if(!get()||busy||document.hidden||Date.now()<wait)return;busy=true;try{
 const names=[...new Set([...mineH().map(x=>x.n),...X.watch.map(w=>w.n)])],keys=new Set(IX.map(a=>a[0])),map={},no=[];
 for(const [show,sym] of Object.entries(MK)){const key=await find(sym).catch(()=>'');if(key){map['m:'+show]=key;keys.add(key)}}
 for(const n of names){const key=await find(n).catch(()=>'');if(key){map[n]=key;keys.add(key)}else no.push(n)}
@@ -1290,8 +1291,8 @@ const nv={};IX.forEach(a=>{if(by[a[0]])nv[a[0]]=by[a[0]]});for(const n in map)if
 let changed=false;mineH().forEach(x=>{const q=nv[x.n];if(q&&(x.c!==q.p||(q.cp&&x.p!==q.cp))){x.c=q.p;if(q.cp)x.p=q.cp;changed=true}});if(changed)keep();
 let wch=false;X.watch.forEach(w=>{const q=nv[w.n];if(q&&w.c!==q.p){w.c=q.p;wch=true}});if(wch)keepX();
 LV=nv;miss=no;bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-if((changed||wch)&&['port','watch','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))draw();
-}catch(e){bad=true;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
+due=due||changed||wch;if(due&&Date.now()-drawn>5000&&['port','watch','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)){due=false;drawn=Date.now();draw()}
+}catch(e){bad=true;if(e===429)wait=Date.now()+60000;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=q=>q.cp?(q.p-q.cp)/q.cp*100:0;
 const chg=q=>q.cp?`<i class="${pct(q)<0?'dn':'up'}">${pct(q)<0?'▼':'▲'}${Math.abs(pct(q)).toFixed(2)}%</i>`:'';
@@ -1307,7 +1308,7 @@ if(cur==='market')for(const n in MK){const q=LV['m:'+n],v=document.querySelector
 document.querySelectorAll('#app .nh main *').forEach(e=>{if(!e.children.length&&e.textContent.startsWith('नमूना: बाज़ार'))e.textContent='सोना, चाँदी और कमोडिटी के भाव अभी नमूना हैं।'});
 if(['home','market','port','watch','my'].includes(cur))document.querySelectorAll('#app .demo').forEach(e=>{const t=cur==='port'||cur==='watch'?'भाव Upstox से अपने-आप भरते हैं। जिनका नाम नहीं मिला, उनका भाव पुराना रहेगा।':'ऊपर के Nifty, Sensex और शेयर भाव असली हैं। बाकी आँकड़े और ग्राफ़ नमूना।';if(e.textContent!==t)e.textContent=t})}
 const dr=draw;draw=function(){dr();show()};
-setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
+setInterval(refresh,1500);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-upx]');if(!t)return;const a=t.dataset.upx;
 if(a==='test'){test();return}
 if(a==='save'){const v=document.getElementById('upxt').value.trim();if(v.length<20){say('पूरा Token paste करें');return}try{localStorage.setItem(K,v)}catch(x){say('✕ Save नहीं हुआ');return}msg='Save हो गया। भाव अपने-आप आते रहेंगे।';tried.clear();setTimeout(refresh,0)}
