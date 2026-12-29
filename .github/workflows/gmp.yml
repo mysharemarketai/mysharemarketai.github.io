@@ -1,7 +1,5 @@
 name: GMP update
 on:
-  schedule:
-    - cron: '30 3,6,9,13,16 * * *'   # 9:00, 12:00, 15:00, 19:00, 22:00 IST (free limit is 10 a day)
   workflow_dispatch:
   push:
     paths: ['.github/gmp-run']
