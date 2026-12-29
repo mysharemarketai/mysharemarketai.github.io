@@ -1252,6 +1252,26 @@ const st=V_.settings;V_.settings=()=>grid()+st();
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tpl]');if(!t)return;e.stopPropagation();S.id=t.dataset.tpl;save()},true);
 document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.tplc;if(i===undefined)return;S.own[+i]=e.target.value;S.id='own';save()},true);
 draw();apply()})();</script>
+<script>;(()=>{/* Upstox Analytics token: stays in this device's storage only, never in the code or backup */
+const K='msm_upx';const get=()=>{try{return localStorage.getItem(K)||''}catch(e){return''}};
+let msg='';
+const bin='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+const box=()=>`<h2>असली भाव (Upstox)</h2><div class="card upx">${get()?`<div class="urow"><b>✓ Token लगा हुआ है</b><button type="button" data-upx="del" aria-label="Token हटाएँ">${bin}</button></div>`:`<input id="upxt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Analytics Token यहाँ paste करें"><button type="button" class="ub" data-upx="save">Save करें</button>`}${get()?'<button type="button" class="ub" data-upx="test">भाव जाँचें</button>':''}<div id="upxm">${msg}</div><small>Token सिर्फ़ इसी फ़ोन में रहता है। इसे किसी को न भेजें।</small></div>`;
+document.head.insertAdjacentHTML('beforeend','<style>.upx input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid #a5b4fc;font:inherit;background:#fff;color:#0f172a}.upx .ub{width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:800;color:#fff;background:#4f46e5}.urow{display:flex;justify-content:space-between;align-items:center}.urow button{width:42px;height:42px;border:0;border-radius:12px;background:#fee2e2;display:grid;place-items:center}#upxm{margin:8px 0;font-weight:700;overflow-wrap:anywhere}#upxm:empty{display:none}</style>');
+const st=V_.settings;V_.settings=()=>box()+st();
+const say=t=>{msg=t;const e=document.getElementById('upxm');if(e)e.innerHTML=t};
+async function test(){say('जाँच हो रही है…');const keys=['NSE_INDEX|Nifty 50','BSE_INDEX|SENSEX','NSE_EQ|INE002A01018'],name=['Nifty 50','Sensex','Reliance'];
+try{const r=await fetch('https://api.upstox.com/v3/market-quote/ltp?instrument_key='+encodeURIComponent(keys.join(',')),{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});
+const j=await r.json().catch(()=>null);
+if(!r.ok||!j||!j.data){say(r.status===401?'✕ Token गलत या पुराना है (401)। हटाकर दोबारा paste करें।':'✕ Upstox ने भाव नहीं दिया ('+(+r.status)+')');return}
+const q=Object.values(j.data),rows=keys.map((k,i)=>{const d=q.find(x=>x.instrument_token===k);return d?name[i]+': ₹'+Number(d.last_price).toLocaleString('en-IN'):''}).filter(Boolean);
+say(rows.length?'✓ असली भाव आ गए<br>'+rows.join('<br>'):'✕ जवाब आया, पर भाव खाली है')}
+catch(e){say(location.hostname.endsWith('github.io')?'✕ भाव नहीं आए। इंटरनेट देखें। इंटरनेट ठीक हो तो ब्राउज़र रोक रहा है, यह मुझे बताएँ।':'✕ यहाँ से नहीं आएँगे। फ़ोन वाली ऐप में जाँचें।')}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-upx]');if(!t)return;const a=t.dataset.upx;
+if(a==='test'){test();return}
+if(a==='save'){const v=document.getElementById('upxt').value.trim();if(v.length<20){say('पूरा Token paste करें');return}try{localStorage.setItem(K,v)}catch(x){say('✕ Save नहीं हुआ');return}msg='Save हो गया। अब "भाव जाँचें" दबाएँ।'}
+if(a==='del'){try{localStorage.removeItem(K)}catch(x){}msg='Token हटा दिया'}
+draw()});})()</script>
 
 <script>
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
