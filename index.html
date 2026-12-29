@@ -1290,7 +1290,7 @@ const by={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)by[x.instrument_to
 const nv={};IX.forEach(a=>{if(by[a[0]])nv[a[0]]=by[a[0]]});for(const n in map)if(by[map[n]])nv[n]=by[map[n]];
 let changed=false;mineH().forEach(x=>{const q=nv[x.n];if(q&&(x.c!==q.p||(q.cp&&x.p!==q.cp))){x.c=q.p;if(q.cp)x.p=q.cp;changed=true}});if(changed)keep();
 let wch=false;X.watch.forEach(w=>{const q=nv[w.n];if(q&&w.c!==q.p){w.c=q.p;wch=true}});if(wch)keepX();
-LV=nv;miss=no;bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+LV=nv;miss=no;setTimeout(en,0);bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 due=due||changed||wch;if(due&&Date.now()-drawn>5000&&['port','watch','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)){due=false;drawn=Date.now();draw()}
 }catch(e){bad=true;if(e===429)wait=Date.now()+60000;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1307,7 +1307,11 @@ document.querySelectorAll('#app .ixs>div').forEach(e=>{const a=IX.find(a=>a[2]==
 if(cur==='market')for(const n in MK){const q=LV['m:'+n],v=document.querySelector(`#app button[data-my="${n}"] .v`);if(q&&v)put(v,`₹${num2(q.p)}<small>${chg(q)}</small>`)}
 document.querySelectorAll('#app .nh main *').forEach(e=>{if(!e.children.length&&e.textContent.startsWith('नमूना: बाज़ार'))e.textContent='सोना, चाँदी और कमोडिटी के भाव अभी नमूना हैं।'});
 if(['home','market','port','watch','my'].includes(cur))document.querySelectorAll('#app .demo').forEach(e=>{const t=cur==='port'||cur==='watch'?'भाव Upstox से अपने-आप भरते हैं। जिनका नाम नहीं मिला, उनका भाव पुराना रहेगा।':'ऊपर के Nifty, Sensex और शेयर भाव असली हैं। बाकी आँकड़े और ग्राफ़ नमूना।';if(e.textContent!==t)e.textContent=t})}
-const dr=draw;draw=function(){dr();show()};
+/* short English labels in place of the Hindi ones (exact matches only, so typed entries are not touched) */
+const EN={'बाज़ार खुला है':'Market Open','बाज़ार बंद है':'Market Closed','सोना (10 ग्राम)':'Gold (10g)','चाँदी (1 किलो)':'Silver (1kg)','कमोडिटी (MCX)':'Commodity (MCX)','कॉपर':'Copper','क्रूड':'Crude','गैस':'Gas','जिंक':'Zinc','एल्युमिनियम':'Aluminium','मेरे चुने हुए शेयर':'My Stocks','देखें →':'View →','नमूना':'Sample','नमूना:':'Sample:','नमूना भाव':'Sample','असली भाव (Upstox)':'Live Price (Upstox)','भाव जाँचें':'Check Price','Save करें':'Save','✓ Token लगा हुआ है':'✓ Token added','Templates (ऐप का रंग)':'Templates','मेरा अकाउंट':'My Account','डेमो यूज़र':'Demo User','ऐप का लुक और थीम':'Look & Theme','भाषा (Language)':'Language','होम स्क्रीन कस्टमाइज़':'Home Screen','फीचर प्रबंधन (On/Off)':'Features (On/Off)','अलर्ट और नोटिफ़िकेशन':'Alerts & Notifications','डेटा और सिंक':'Data & Sync','सुरक्षा और गोपनीयता':'Security & Privacy','बैकअप और रिस्टोर':'Backup & Restore','मेरे कस्टम फीचर':'Custom Features','ऐप जानकारी':'About App','सहायता / संपर्क':'Help & Contact','लॉगआउट':'Logout','सेटिंग्स':'Settings','वॉचलिस्ट में जोड़ें':'Add to Watchlist','शेयर का नाम':'Stock name'};
+function en(){const w=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(!t)continue;const r=EN[t]||(/^(सोना|चाँदी)(\s|$)/.test(t)?t.replace('सोना','Gold').replace('चाँदी','Silver'):/^नफ़ा\/नुकसान/.test(t)?t.replace('नफ़ा/नुकसान','P&L'):'');if(r)n.nodeValue=n.nodeValue.replace(t,r)}}
+const dr=draw;draw=function(){dr();en();show();en()};
+setTimeout(en,0);
 setInterval(refresh,1500);document.addEventListener('visibilitychange',refresh);setTimeout(refresh,300);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-upx]');if(!t)return;const a=t.dataset.upx;
 if(a==='test'){test();return}
