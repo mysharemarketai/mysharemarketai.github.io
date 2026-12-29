@@ -1459,22 +1459,29 @@ const day=d=>d.toLocaleDateString('en-CA'),nf=n=>(+n).toLocaleString('en-IN',{mi
 /* ---- commodities: nearest MCX future of each ---- */
 const CM=[['GOLD','.nm.gold'],['SILVER','.nm.silver'],['COPPER',0],['CRUDEOIL',1],['NATURALGAS',2],['ZINC',3],['ALUMINIUM',4]];
 let keys={},found='',px={},wait=0;
-async function resolve(){const today=day(new Date());if(found===today)return;
-for(const [n] of CM){for(const seg of ['COMM','FUT']){let d=[];try{d=await api(`/v2/instruments/search?exchanges=MCX&segments=${seg}&records=30&query=${n}`)||[]}catch(e){}
-const re=new RegExp('^'+n+' ?FUT'),exp=x=>typeof x.expiry==='number'?day(new Date(x.expiry)):String(x.expiry||'');
-const f=d.filter(x=>re.test(x.trading_symbol||'')&&exp(x)>=today).sort((a,b)=>exp(a)<exp(b)?-1:1)[0];if(f){keys[n]=f.instrument_key;break}}}
+let why='';
+async function resolve(){const today=day(new Date());if(found===today)return;why='';
+const exp=x=>typeof x.expiry==='number'?day(new Date(x.expiry)):String(x.expiry||'').slice(0,10);
+for(const [n] of CM){const re=new RegExp('^'+n+' ?FUT','i');let seen=0;
+for(const f_ of ['&segments=FO','&segments=COMM','']){let d=[];try{d=await api(`/v2/instruments/search?exchanges=MCX${f_}&records=30&query=${n}`)||[]}catch(e){why='search error '+e;continue}
+seen+=d.length;const f=d.filter(x=>(re.test(x.trading_symbol||'')||(x.underlying_symbol===n&&x.instrument_type==='FUT'))&&exp(x)>=today).sort((a,b)=>exp(a)<exp(b)?-1:1)[0];
+if(f){keys[n]=f.instrument_key;break}}
+if(!keys[n]&&!why)why=seen?'contract not matched: '+n:'no search result: '+n}
 if(Object.keys(keys).length)found=today;else wait=Date.now()+6e4}
+/* one short line under Gold/Silver when they are not live, so the cause is visible */
+function note(){const g=document.querySelector('#app .ntwo');if(cur!=='home'||!g||!get())return;let e=document.querySelector('#app .mcxw');const t=Object.keys(px).length?'':why?'Gold/Silver not live ('+why+')':'';
+if(!t){if(e)e.remove();return}if(!e){g.insertAdjacentHTML('afterend','<p class="mcxw" style="font-size:12px;color:#d8472b;margin:4px 2px"></p>');e=g.nextElementSibling}if(e.textContent!==t)e.textContent=t}
 function paint(){if(cur!=='home')return;CM.forEach(([n,sel])=>{const q=px[n];if(!q)return;const d=q.cp?(q.p-q.cp)/q.cp*100:null,cls=d<0?'dn':'up',ch=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';
 const b=typeof sel==='string'?document.querySelector('#app .ntwo '+sel):document.querySelectorAll('#app .ncom button')[sel];if(!b)return;const v=b.querySelector('strong,b'),i=b.querySelector('i'),t='₹'+nf(q.p);
 if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==ch)i.textContent=ch;i.className=cls}b.querySelectorAll('em').forEach(e=>e.hidden=true)})}
 let busy=false;
 async function tick(){if(busy||cur!=='home'||!get()||document.hidden||Date.now()<wait)return;busy=true;try{await resolve();const ks=Object.values(keys);if(ks.length){const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent(ks.join(',')));
-for(const v of Object.values(d||{})){const n=Object.keys(keys).find(n=>keys[n]===v.instrument_token);if(n)px[n]={p:v.last_price,cp:v.cp}}}}catch(e){wait=Date.now()+(e===429?6e4:1e4)}busy=false;paint()}
+for(const v of Object.values(d||{})){const n=Object.keys(keys).find(n=>keys[n]===v.instrument_token);if(n)px[n]={p:v.last_price,cp:v.cp}}if(!Object.keys(px).length)why='no price received'}}catch(e){why='price error '+e;wait=Date.now()+(e===429?6e4:1e4)}busy=false;paint()}
 /* home "My Stocks": live price from the main price layer; no sample notes once prices are real */
 function mine(){if(!get())return;if(cur==='home'){document.querySelectorAll('#app button.nr[data-my]').forEach(r=>{const q=(window.LVQ||{})[r.dataset.my]||(window.LVQ||{})['m:'+r.dataset.my];if(!q)return;const v=r.querySelector('b'),i=r.querySelector('em'),d=q.cp?(q.p-q.cp)/q.cp*100:null,t='₹'+nf(q.p),c=d==null?'':(d<0?'▼':'▲')+Math.abs(d).toFixed(2)+'%';if(v&&v.textContent!==t)v.textContent=t;if(i){if(i.textContent!==c)i.textContent=c;i.className=d<0?'dn':'up'}})}
 if(cur==='home'&&Object.keys(px).length)document.querySelectorAll('#app main *').forEach(e=>{if(!e.children.length&&/market and commodity prices|commodity prices are samples|बाज़ार और कमोडिटी|कमोडिटी के भाव अभी/.test(e.textContent))e.hidden=true});
 const ok=cur==='ipo'?document.querySelector('#app .lipo'):cur==='home'&&Object.keys(px).length;document.querySelectorAll('#app main>.demo,#app main .demo').forEach(e=>{if(cur==='home'||cur==='ipo')e.hidden=!!ok})}
-setInterval(tick,1500);setInterval(()=>{paint();mine()},300);
+setInterval(tick,1500);setInterval(()=>{paint();mine();note()},300);
 /* ---- IPO ---- */
 const ST=['open','upcoming','closed','listed'];let st='open',ty='all';const cache={};
 const dm=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?'—':d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
