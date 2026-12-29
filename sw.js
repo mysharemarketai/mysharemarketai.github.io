@@ -1,4 +1,4 @@
-const V='msm-7';
+const V='msm-8';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 /* network first, so an updated app shows up; saved copy when offline */
