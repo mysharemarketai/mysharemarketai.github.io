@@ -809,6 +809,8 @@ const paint=()=>{const first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getD
 paint();document.body.appendChild(o);o.addEventListener('click',e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return e.target===o&&o.remove();if(t.dataset.pc){const x=new Date(y,mo+ +t.dataset.pc,1);y=x.getFullYear();mo=x.getMonth();paint()}else if(t.dataset.pk){sel=t.dataset.pk;paint()}else{o.remove();if(t.dataset.px==='1')done(sel)}})};
 /* holdings */
 const accOf=x=>x.m||MA,accs=()=>[...new Set([MA,...PF.acc,...MY.h.map(accOf)])];
+/* made-up sample holdings are removed; entries typed by the owner stay */
+if(MY.h.some(x=>x.sm)){MY.h=MY.h.filter(x=>!x.sm);save()}
 const held=()=>MY.h.map((x,i)=>({x,i})).filter(o=>!PF.sel||accOf(o.x)===PF.sel);
 const calc=o=>{const x=o.x,v=x.q*x.c,inv=x.q*x.b,day=x.p>0?(x.c-x.p)*x.q:0;return{...o,v,inv,pl:v-inv,plp:inv?(v-inv)/inv*100:0,day,dayp:x.p>0?(x.c-x.p)/x.p*100:0}};
 const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
@@ -832,7 +834,7 @@ return alerts()+insAlerts()+sipAlerts()+`<div class="ac"><select id="pfacc" clas
 ${B('go','<span>Your Portfolio <b>X-Ray</b></span><span>›</span>','xr','pfxray')}
 <div class="shortc">${B('go','🏦 All Assets','a','assets')}${B('go','🤝 ब्याज पर दिए','b','lend')}${B('go','🔐 Pledge Loan','c','pledge')}${B('go','🏦 Bank Loan किस्त','d','bank')}${B('go','🛡️ Insurance','e','ins')}${B('go','📈 SIP / APY','f','sip')}</div>
 <div class="tb">${['Summary','Stocks','Mutual Funds','Other'].map((n,k)=>B('tab',n,k===t?'on':'',k)).join('')}</div>${body}
-${!MY.h.length?B('sample','👀 नमूना भरकर देखें','all'):MY.h.some(x=>x.sm)?B('unsample','नमूने वाले शेयर हटाएँ','all'):''}
+${MY.h.some(x=>x.sm)?B('unsample','नमूने वाले शेयर हटाएँ','all'):''}
 ${t===0?breakup(rows):''}
 <div class="tools">${B('go','Dividend','a','div')}${B('go','Tax','b','tax')}${B('go','Trade diary','c','diary')}${B('go','Excel आयात','d','import')}</div>`};
 /* asset breakup, best/worst, gold and silver ETF */
