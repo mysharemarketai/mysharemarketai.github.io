@@ -1524,13 +1524,17 @@ setInterval(()=>{if(on&&cur==='ipo'&&!document.hidden)prices()},3000);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-lchart]');if(!t)return;e.stopPropagation();const x=IPOS[+t.dataset.lchart];if(x&&x.key&&window.msmStock){document.querySelectorAll('.shx,.sh').forEach(e=>e.remove());window.msmStock(x[0],x.key)}},true);
 start()})();</script>
 <script>;(()=>{/* pages that only had made-up data are taken out until real data is connected */
-const DEAD=['news','screener','compare','world','hal','movers','flows','res','stock'];
+const DEAD=['news','screener','compare','world','hal','movers','flows','res','stock','etf','mf'];
 for(const k of DEAD)if(V_[k])V_[k]=()=>'<p class="lnote">Live data for this page is not connected yet.</p>';
 document.head.insertAdjacentHTML('beforeend','<style>'+DEAD.map(k=>`#app [data-go="${k}"]`).join(',')+',#app [data-tab="mk:2"],#app .row[data-my]>svg{display:none!important}</style>');
 const dr=draw;draw=function(){dr();if(cur==='market'){const s=document.querySelector('#app main .sec');if(s){const box=s.parentElement,h=box.previousElementSibling;if(h&&h.tagName==='H2')h.remove();box.remove()}}};
+/* the inner commodity page was all made-up: the live prices on Home stay, but no longer open it */
+if(V_.com)V_.com=V_.etf;
+document.head.insertAdjacentHTML('beforeend','<style>#app .tl4 [data-go="com"],#app .row[data-go="com"]{display:none!important}#app main [data-go="com"]{cursor:default}</style>');
+const g0=go;go=function(to){if(to==='com'||to==='etf'||to==='mf')return;g0(to)};
 /* a refresh stays on the same page (a fully closed app still opens on Home) */
 document.head.insertAdjacentHTML('beforeend','<style>.lnote{color:#7c7e8c;text-align:center;padding:16px}</style>');
-const AT='msm_at',SUB=['my','ipod','ipopan','ipoper','panadd','pfstock','pfedit','pfsell','pfsellf','pfacc','bankh','insi','sipf','plf','pin','splash'];
+const AT='msm_at',SUB=['my','ipod','ipopan','ipoper','panadd','pfstock','pfedit','pfsell','pfsellf','pfacc','bankh','insi','sipf','plf','pin','splash','com','etf','mf'];
 let was=null;try{was=JSON.parse(sessionStorage.getItem(AT))}catch(e){}
 const dr2=draw;draw=function(){dr2();try{sessionStorage.setItem(AT,JSON.stringify({cur,stack,tab}))}catch(e){}};
 if(was&&cur==='home'){const all=[...(was.stack||[]),was.cur];while(all.length&&(SUB.includes(all[all.length-1])||!V_[all[all.length-1]]))all.pop();if(all.length){cur=all.pop();stack=all;Object.assign(tab,was.tab||{})}}
