@@ -668,6 +668,7 @@ const oMy=V_.my;
 V_.my=()=>{const x=mineShares().find(y=>y.n===mySel)||{n:mySel||'नमूना',c:SAMP[mySel]||245};const seed=[...x.n].reduce((s,c)=>s+c.charCodeAt(0),0);return oMy().replace(/<div class="card big-spk">[\s\S]*?<\/div>/,()=>'<h2>पिछला भाव (नमूना चार्ट)</h2>'+chart(seed,x.c*(.7+seed%5/10),x.c,1100,''))};
 /* शेयर पेज */
 V_.market=()=>{const t=tab.mk||0,L=[['Reliance',2954.5,1.12,9],['HDFC Bank',1742.3,.86,4],['Tata Motors',942.5,1.8,7],['ITC',472.2,.64,3],['Infosys',1885.7,-.41,11],['Tata Steel',152.4,-1.2,5]];
+L.forEach(a=>{const q=window.LVQ&&LVQ['m:'+a[0]];if(q){a[1]=q.p;a[2]=q.cp?(q.p-q.cp)/q.cp*100:0}});
 const list=t===0?L.filter(a=>a[2]>0).sort((a,b)=>b[2]-a[2]):t===1?L.filter(a=>a[2]<0).sort((a,b)=>a[2]-b[2]):[L[0],L[2],L[5],L[1]];
 const pc=c=>`<span class="${c<0?'dn':'up'}">${c<0?'−':'+'}${Math.abs(c).toFixed(2)}%</span>`;
 return `<div class="ixs">${[['NIFTY 50','24,352',.62],['SENSEX','80,341',.58],['BANK NIFTY','52,300',-.21]].map(([n,v,c])=>`<div><small>${n}</small><b>${v}</b>${pc(c)}</div>`).join('')}</div><h2>आज के शेयर</h2><div class="pr-ch">${['तेज़ी वाले','गिरावट वाले','ज़्यादा कारोबार'].map((n,i)=>`<button type="button" data-tab="mk:${i}" aria-pressed="${t===i}">${n}</button>`).join('')}</div>`+
@@ -1269,8 +1270,8 @@ say(rows.length?'✓ असली भाव आ गए<br>'+rows.join('<br>'):'�
 catch(e){say(location.hostname.endsWith('github.io')?'✕ भाव नहीं आए। इंटरनेट देखें। इंटरनेट ठीक हो तो ब्राउज़र रोक रहा है, यह मुझे बताएँ।':'✕ यहाँ से नहीं आएँगे। फ़ोन वाली ऐप में जाँचें।')}}
 /* live prices everywhere: indices, market list, holdings, watchlist */
 const IX=[['NSE_INDEX|Nifty 50','Nifty','NIFTY 50'],['BSE_INDEX|SENSEX','Sensex','SENSEX'],['NSE_INDEX|Nifty Bank','Bank Nifty','BANK NIFTY']];
-const MK={Reliance:'RELIANCE','HDFC Bank':'HDFCBANK','Tata Motors':'TMPV',ITC:'ITC',Infosys:'INFY','Tata Steel':'TATASTEEL'};
-let why='',LV={},at='',bad=false,busy=false,miss=[],ik={};const tried=new Set();
+const MK={Reliance:'INE002A01018','HDFC Bank':'INE040A01034','Tata Motors':'INE155A01022',ITC:'INE154A01025',Infosys:'INE009A01021','Tata Steel':'INE081A01020'};
+let sig='',why='',LV={},at='',bad=false,busy=false,miss=[],ik={};const tried=new Set();
 try{ik=JSON.parse(localStorage.getItem('msm_ik')||'{}')}catch(e){}
 const api=async u=>{const r=await fetch('https://api.upstox.com'+u,{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;return (await r.json()).data};
 const norm=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(limited|ltd|the)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -1283,14 +1284,14 @@ const mineH=()=>MY.h.filter(x=>[0,3,6,7].includes(x.k));
 let wait=0,drawn=0,due=false;
 async function refresh(){if(!get()||busy||document.hidden||Date.now()<wait)return;busy=true;try{
 const names=[...new Set([...mineH().map(x=>x.n),...X.watch.map(w=>w.n)])],keys=new Set(IX.map(a=>a[0])),map={},no=[];
-for(const [show,sym] of Object.entries(MK)){const key=await find(sym).catch(()=>'');if(key){map['m:'+show]=key;keys.add(key)}}
+for(const show in MK){const key='NSE_EQ|'+MK[show];map['m:'+show]=key;keys.add(key);ik[show.toLowerCase()]=key}
 for(const n of names){const key=await find(n).catch(()=>'');if(key){map[n]=key;keys.add(key)}else no.push(n)}
 const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent([...keys].slice(0,500).join(',')))||{};
 const by={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)by[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});
 const nv={};IX.forEach(a=>{if(by[a[0]])nv[a[0]]=by[a[0]]});for(const n in map)if(by[map[n]])nv[n]=by[map[n]];
 let changed=false;mineH().forEach(x=>{const q=nv[x.n];if(q&&(x.c!==q.p||(q.cp&&x.p!==q.cp))){x.c=q.p;if(q.cp)x.p=q.cp;changed=true}});if(changed)keep();
 let wch=false;X.watch.forEach(w=>{const q=nv[w.n];if(q&&w.c!==q.p){w.c=q.p;wch=true}});if(wch)keepX();
-LV=nv;miss=no;setTimeout(en,0);bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+LV=nv;miss=no;window.LVQ=nv;const sg=Object.keys(MK).map(n=>nv['m:'+n]?Math.sign(nv['m:'+n].p-nv['m:'+n].cp):'').join();if(sg!==sig){sig=sg;if(cur==='market')draw()}setTimeout(en,0);bad=false;at=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 due=due||changed||wch;if(due&&Date.now()-drawn>5000&&['port','watch','my','assets'].includes(cur)&&!document.querySelector('.dov,.mnu,.shade')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)){due=false;drawn=Date.now();draw()}
 }catch(e){bad=true;if(e===429)wait=Date.now()+60000;why=typeof e==='number'?' ('+e+')':''}busy=false;show()}
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
