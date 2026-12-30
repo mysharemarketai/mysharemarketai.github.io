@@ -672,8 +672,9 @@ const oMy=V_.my;
 V_.my=()=>{const x=mineShares().find(y=>y.n===mySel)||{n:mySel||'नमूना',c:SAMP[mySel]||245};const seed=[...x.n].reduce((s,c)=>s+c.charCodeAt(0),0);return oMy().replace(/<div class="card big-spk">[\s\S]*?<\/div>/,()=>'<h2>पिछला भाव (नमूना चार्ट)</h2>'+chart(seed,x.c*(.7+seed%5/10),x.c,1100,''))};
 /* शेयर पेज */
 V_.market=()=>{const t=tab.mk||0,L=[['Reliance',2954.5,1.12,9],['HDFC Bank',1742.3,.86,4],['Tata Motors',942.5,1.8,7],['ITC',472.2,.64,3],['Infosys',1885.7,-.41,11],['Tata Steel',152.4,-1.2,5]];
-L.forEach(a=>{const q=window.LVQ&&LVQ['m:'+a[0]];if(q){a[1]=q.p;a[2]=q.cp?(q.p-q.cp)/q.cp*100:0}});
-const list=t===0?L.filter(a=>a[2]>0).sort((a,b)=>b[2]-a[2]):t===1?L.filter(a=>a[2]<0).sort((a,b)=>a[2]-b[2]):[L[0],L[2],L[5],L[1]];
+L.forEach(a=>{const q=window.LVQ&&LVQ['m:'+a[0]];if(q){a[1]=q.p;a[2]=q.cp?(q.p-q.cp)/q.cp*100:0;a[4]=1}});
+let tk='';try{tk=localStorage.getItem('msm_upx')||''}catch(e){}if(tk)for(let i=L.length-1;i>=0;i--)if(!L[i][4])L[i][2]=NaN;
+const list=t===0?L.filter(a=>a[2]>0).sort((a,b)=>b[2]-a[2]):t===1?L.filter(a=>a[2]<0).sort((a,b)=>a[2]-b[2]):[L[0],L[2],L[5],L[1]].filter(a=>!isNaN(a[2]));
 const pc=c=>`<span class="${c<0?'dn':'up'}">${c<0?'−':'+'}${Math.abs(c).toFixed(2)}%</span>`;
 return `<div class="ixs">${[['NIFTY 50','24,352',.62],['SENSEX','80,341',.58],['BANK NIFTY','52,300',-.21]].map(([n,v,c])=>`<div><small>${n}</small><b>${v}</b>${pc(c)}</div>`).join('')}</div><h2>आज के शेयर</h2><div class="pr-ch">${['तेज़ी वाले','गिरावट वाले','ज़्यादा कारोबार'].map((n,i)=>`<button type="button" data-tab="mk:${i}" aria-pressed="${t===i}">${n}</button>`).join('')}</div>`+
 card(list.map(([n,p,c,s])=>`<button type="button" class="row" data-my="${n}"><i class="lg">${n.slice(0,2).toUpperCase()}</i><span class="l">${n}<small>NSE</small></span>${spark(fake(s,c>0))}<span class="v">₹${p.toLocaleString('en-IN',{minimumFractionDigits:2})}<small>${pc(c)}</small></span></button>`).join(''))+
