@@ -1306,6 +1306,7 @@ due=due||changed||wch;if(due&&Date.now()-drawn>5000&&['port','my','assets'].incl
 const num2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=q=>q.cp?(q.p-q.cp)/q.cp*100:0;
 const chg=q=>q.cp?`<i class="${pct(q)<0?'dn':'up'}">${pct(q)<0?'▼':'▲'}${Math.abs(pct(q)).toFixed(2)}%</i>`:'';
+window.msmShow=()=>show();
 const put=(e,h)=>{if(e&&e.dataset.lv!==h){e.innerHTML=h;e.dataset.lv=h}};
 function show(){plusMarks();charts();gidx();gtick();document.querySelectorAll('#app .wr[data-wr]').forEach(r=>{const w=X.watch[+r.dataset.wr];if(w)put(r.querySelector('.wv'),vals(w))});if(!get())return;if(!at){if(!bad){const h='<span><b>● Loading live prices…</b></span>';document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}else{const h=`<span><b class="dn">● ${why===' (401)'?'Upstox Token is wrong or expired':why===' (429)'?'Upstox limit reached, wait a minute':'Live prices not received'+why}</b></span>`;document.querySelectorAll('#app .ntk>div,#app .strip>div').forEach(e=>put(e,h+h))}return}const live=IX.filter(a=>LV[a[0]]);if(!live.length)return;
 const head=`<span><b class="${bad?'dn':'up'}">● ${bad?'भाव रुके':'LIVE'} ${at}</b></span>`;
@@ -1801,6 +1802,33 @@ let was=null;try{was=JSON.parse(sessionStorage.getItem(AT))}catch(e){}
 const dr2=draw;draw=function(){dr2();try{sessionStorage.setItem(AT,JSON.stringify({cur,stack,tab}))}catch(e){}};
 if(was&&cur==='home'){const all=[...(was.stack||[]),was.cur];while(all.length&&(SUB.includes(all[all.length-1])||!V_[all[all.length-1]]))all.pop();if(all.length){cur=all.pop();stack=all;Object.assign(tab,was.tab||{})}}
 draw()})();</script>
+<script>;(()=>{/* gainers and losers out of the Nifty 50 (constituents as of 30 Sep 2026: BSE in, Wipro out); prices from Upstox only */
+const get=()=>{try{return localStorage.getItem('msm_upx')||''}catch(e){return''}};
+const SYM='ADANIENT ADANIPORTS APOLLOHOSP ASIANPAINT AXISBANK BAJAJ-AUTO BAJFINANCE BAJAJFINSV BEL BHARTIARTL BSE CIPLA COALINDIA DRREDDY EICHERMOT ETERNAL GRASIM HCLTECH HDFCBANK HDFCLIFE HINDALCO HINDUNILVR ICICIBANK INDIGO INFY ITC JIOFIN JSWSTEEL KOTAKBANK LT M&M MARUTI MAXHEALTH NESTLEIND NTPC ONGC POWERGRID RELIANCE SBILIFE SHRIRAMFIN SBIN SUNPHARMA TCS TATACONSUM TMPV TATASTEEL TECHM TITAN TRENT ULTRACEMCO'.split(' ');
+let K={},Q={},busy=false,last=0,err='',tried=0;try{K=JSON.parse(localStorage.getItem('msm_n50')||'{}')||{}}catch(e){}
+const api=async u=>{const r=await fetch('https://api.upstox.com'+u,{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;return (await r.json()).data};
+const safe=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* each symbol is looked up once and remembered; only an exact NSE symbol match is taken */
+async function resolve(){const todo=SYM.filter(s=>!K[s]);if(!todo.length||Date.now()-tried<6e5)return;tried=Date.now();
+for(const s of todo){const d=await api('/v2/instruments/search?exchanges=NSE&segments=EQ&records=20&query='+encodeURIComponent(s))||[];const x=d.find(a=>a.trading_symbol===s);if(x)K[s]={k:x.instrument_key,n:x.short_name||x.name||s};await new Promise(r=>setTimeout(r,120))}
+try{localStorage.setItem('msm_n50',JSON.stringify(K))}catch(e){}}
+const up=()=>(tab.mk||0)!==1;
+function html(){if(!get())return '<p>Add your Upstox token in Settings to see gainers and losers.</p>';
+const all=SYM.map(s=>{const i=K[s],q=i&&Q[i.k];return q&&q.cp?{s,n:i.n,k:i.k,p:q.p,d:(q.p-q.cp)/q.cp*100}:null}).filter(Boolean);
+if(!all.length)return `<p>${err?'Prices not received ('+safe(err)+').':'Loading Nifty 50…'}</p>`;
+const g=all.filter(a=>a.d>0).sort((a,b)=>b.d-a.d),l=all.filter(a=>a.d<0).sort((a,b)=>a.d-b.d),list=(up()?g:l).slice(0,10);
+return `<p>Nifty 50: ${g.length} up, ${l.length} down${all.length<50?` · ${all.length} of 50 received`:''}</p>`+(list.map(a=>`<div class="n5r"><button type="button" data-n5="${safe(a.s)}"><i>${safe(a.s.slice(0,2))}</i><span><b>${safe(a.s)}</b><small>${safe(a.n)}</small></span><span><b>₹${num(a.p)}</b><small class="${a.d<0?'dn':'up'}">${a.d<0?'▼':'▲'} ${Math.abs(a.d).toFixed(2)}%</small></span></button><button type="button" class="n5p" data-n5p="${safe(a.s)}" aria-label="Add to watchlist">+</button></div>`).join('')||`<p>No share is ${up()?'up':'down'}.</p>`)}
+let shown='';
+function paint(){const e=document.getElementById('n50');if(!e)return;const h=html();if(h!==shown||!e.firstChild){e.innerHTML=h;shown=h}}
+window.msmN50Box=()=>{const e=document.createElement('div');e.id='n50';e.setAttribute('data-keep','');e.innerHTML=shown=html();setTimeout(tick,0);return e};
+async function tick(){if(busy||cur!=='home'||!get()||document.hidden||!document.getElementById('n50')||Date.now()-last<15000)return;busy=true;last=Date.now();
+try{await resolve();const keys=Object.values(K).map(i=>i.k);if(keys.length){const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent(keys.join(',')))||{};const q={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)q[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});Q=q;err=''}}
+catch(e){err=typeof e==='number'?'error '+e:'no internet';tried=0;if(e===429)last=Date.now()+45000}busy=false;paint()}
+setInterval(tick,2000);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-n5],[data-n5p]');if(!t)return;e.stopPropagation();const s=t.dataset.n5||t.dataset.n5p,i=K[s];if(!i)return;if(t.dataset.n5p)window.msmWatch({n:s,nm:i.n,k:i.k,x:'NSE'});else window.msmStock(s,i.k)},true);
+document.head.insertAdjacentHTML('beforeend','<style>#n50>p{color:#7c7e8c;font-size:13px;margin:8px 4px}.n5r{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e9ebef}#app #n50 .n5r>button{border:0;background:#fff;color:#1f2230;font:inherit;padding:9px 2px}#app #n50 .n5r>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}.n5r i{flex:none;width:34px;height:34px;border:1px solid #e9ebef;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}.n5r span:nth-of-type(1){flex:1;min-width:0}.n5r span:nth-of-type(2){text-align:right}.n5r small{display:block;color:#7c7e8c;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n5r small.up{color:#059669}.n5r small.dn{color:#dc2626}#app #n50 .n5r>button.n5p{flex:none;width:34px;height:34px;padding:0;border:1.5px solid #c7d2fe;border-radius:10px;color:#4f46e5;font-size:20px}</style>');
+})();</script>
 <script>;(()=>{/* Home and Shares are one page; Commodity opens its own page with live MCX prices only */
 const get=()=>{try{return localStorage.getItem('msm_upx')||''}catch(e){return''}};
 const safe=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -1820,11 +1848,12 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 function build(){const app=document.getElementById('app'),main=app.querySelector('.nh main');if(!main||main.querySelector('.hcom'))return;
 const m=document.createElement('div');m.innerHTML=V_.market();
 const ix=m.querySelector('.ixs'),ch=m.querySelector('.pr-ch'),h2=ch&&ch.previousElementSibling,list=ch&&ch.nextElementSibling,tl=m.querySelector('.tl4');
+if(get())ix.querySelectorAll(':scope>div').forEach(d=>{d.querySelector('b').textContent='—';d.querySelector('span').textContent=''});
 const two=main.querySelector('.ntwo'),old=main.querySelector('.ncom'),mine=main.querySelector('[data-go="pin"]');
 const com=document.createElement('section');com.className='nbox hcom';com.innerHTML='<h3>Commodity (MCX)<button type="button" data-go="com">View all →</button></h3>';if(two)com.appendChild(two);
 if(old)old.closest('section').remove();main.querySelectorAll('.nnote,.nopen').forEach(e=>e.remove());
 const box=mine&&mine.closest('section');main.prepend(ix,com);
-if(ch)ch.setAttribute('data-keep','');if(h2){const off=shut();h2.classList.add('htg');h2.innerHTML=`Today's stocks<button type="button" data-htg="1" aria-expanded="${!off}">${off?'Show ▼':'Hide ▲'}</button>`;main.appendChild(h2);if(!off)for(const e of [ch,list])if(e)main.appendChild(e)}
+if(ch)ch.setAttribute('data-keep','');if(h2){const off=shut();h2.classList.add('htg');h2.innerHTML=`Today's stocks<button type="button" data-htg="1" aria-expanded="${!off}">${off?'Show ▼':'Hide ▲'}</button>`;main.appendChild(h2);if(!off){if(ch)main.appendChild(ch);main.appendChild(window.msmN50Box())}}
 if(tl){tl.querySelectorAll('button:not([data-go="watch"])').forEach(e=>e.remove());tl.classList.add('hwl');main.appendChild(tl)}
 app.querySelector('.nhh').insertAdjacentHTML('afterend',`<div class="hsr" data-keep><label>${LENS}<input id="hsq" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search shares" aria-label="Search shares" value="${safe(q)}"></label><div id="hhits">${hitsH()}</div></div>`)}
 const NAMES=[['GOLD','Gold','10 g'],['SILVER','Silver','1 kg'],['COPPER','Copper','1 kg'],['CRUDEOIL','Crude oil','1 barrel'],['NATURALGAS','Natural gas','1 mmBtu'],['ZINC','Zinc','1 kg'],['ALUMINIUM','Aluminium','1 kg']];
@@ -1834,7 +1863,7 @@ V_.com=()=>`<div id="hcom" data-keep>${rows()}</div><p class="hcn">MCX futures p
 TITLE.com='Commodity (MCX)';
 let last='';setInterval(()=>{if(cur!=='com')return;const e=document.getElementById('hcom'),h=rows();if(e&&h!==last){e.innerHTML=h;last=h}},1000);
 document.head.insertAdjacentHTML('beforeend',`<style>.hsr{padding:8px 12px 10px}.hsr label{display:flex;gap:10px;align-items:center;border:1.5px solid #d8dbe2;border-radius:14px;padding:0 14px;background:#fff;color:#4f46e5}.hsr input{flex:1;min-width:0;border:0!important;outline:0;background:transparent!important;font:inherit;font-size:16px;padding:12px 0;margin:0;color:#1f2230!important}#hhits p{color:#7c7e8c;margin:8px 4px}#hhits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e9ebef;background:#fff;color:#1f2230;font:inherit;padding:10px 6px}#hhits small{display:block;color:#7c7e8c}#app .nh .tl4.hwl{grid-template-columns:1fr;margin-top:10px}#app .hwl button{padding:12px}.htg{display:flex;justify-content:space-between;align-items:center}.htg button{border:1.5px solid #d8dbe2;border-radius:20px;background:#fff;color:#4f46e5;font:inherit;font-size:13px;font-weight:700;padding:6px 16px}#app .nh .ixs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}#app .nh .ixs>div{border:1px solid #e9ebef!important;border-radius:14px!important;padding:10px!important;text-align:left}#app .nh .pr-ch button[aria-pressed="true"]{background:#4f46e5!important;color:#fff!important;border-color:#4f46e5!important}#app .nh .hwl button{border:1.5px solid #d8dbe2!important;border-radius:14px!important;background:#fff!important;color:#1f2230!important;box-shadow:none!important}#app .nh .hwl button *{color:#4f46e5!important;stroke:#4f46e5!important;text-shadow:none!important;box-shadow:none!important;filter:none!important}#app .nh .hwl button{flex-direction:row;justify-content:center;gap:10px}#app .nh .wrow{display:flex;align-items:center;gap:4px}#app .nh .wrow>.row{flex:1;min-width:0}#app .nh .wp{flex:none;width:34px;height:34px;margin-right:8px;border:1.5px solid #c7d2fe!important;border-radius:10px!important;background:#fff!important;color:#4f46e5!important;display:grid;place-items:center;padding:0}#app .nh .wp svg,#app .nh .wp svg *{stroke:#4f46e5!important}.hcr{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid #e9ebef}.hcr span:last-child{text-align:right}.hcr small{display:block;color:#7c7e8c}.hcr small.up{color:#059669}.hcr small.dn{color:#dc2626}.hcn{color:#7c7e8c;font-size:13px}#app main>.demo:has(~*){display:none}</style>`);
-const d0=draw;draw=function(){d0();if(cur==='home')build();if(cur==='com')document.querySelectorAll('#app main>.demo').forEach(e=>e.remove())};
+const d0=draw;draw=function(){d0();if(cur==='home'){build();if(window.msmShow)window.msmShow();if(window.msmFill)window.msmFill()}if(cur==='com')document.querySelectorAll('#app main>.demo').forEach(e=>e.remove())};
 const g0=go;go=function(to){g0(to==='market'?'home':to)};
 if(cur==='market'){cur='home';stack=[]}
 draw();window.msmFill&&window.msmFill()})();</script>
