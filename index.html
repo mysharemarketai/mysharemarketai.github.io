@@ -1806,25 +1806,33 @@ draw()})();</script>
 const get=()=>{try{return localStorage.getItem('msm_upx')||''}catch(e){return''}};
 const SYM='ADANIENT ADANIPORTS APOLLOHOSP ASIANPAINT AXISBANK BAJAJ-AUTO BAJFINANCE BAJAJFINSV BEL BHARTIARTL BSE CIPLA COALINDIA DRREDDY EICHERMOT ETERNAL GRASIM HCLTECH HDFCBANK HDFCLIFE HINDALCO HINDUNILVR ICICIBANK INDIGO INFY ITC JIOFIN JSWSTEEL KOTAKBANK LT M&M MARUTI MAXHEALTH NESTLEIND NTPC ONGC POWERGRID RELIANCE SBILIFE SHRIRAMFIN SBIN SUNPHARMA TCS TATACONSUM TMPV TATASTEEL TECHM TITAN TRENT ULTRACEMCO'.split(' ');
 let K={},Q={},busy=false,last=0,err='',tried=0;try{K=JSON.parse(localStorage.getItem('msm_n50')||'{}')||{}}catch(e){}
+const SEED={RELIANCE:'INE002A01018',HDFCBANK:'INE040A01034',TMPV:'INE155A01022',ITC:'INE154A01025',INFY:'INE009A01021',TATASTEEL:'INE081A01020'};
+for(const s in SEED)if(!K[s])K[s]={k:'NSE_EQ|'+SEED[s],n:s};
 const api=async u=>{const r=await fetch('https://api.upstox.com'+u,{headers:{Accept:'application/json',Authorization:'Bearer '+get()}});if(!r.ok)throw r.status;return (await r.json()).data};
 const safe=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-/* each symbol is looked up once and remembered; only an exact NSE symbol match is taken */
-async function resolve(){const todo=SYM.filter(s=>!K[s]);if(!todo.length||Date.now()-tried<6e5)return;tried=Date.now();
-for(const s of todo){const d=await api('/v2/instruments/search?exchanges=NSE&segments=EQ&records=20&query='+encodeURIComponent(s))||[];const x=d.find(a=>a.trading_symbol===s);if(x)K[s]={k:x.instrument_key,n:x.short_name||x.name||s};await new Promise(r=>setTimeout(r,120))}
-try{localStorage.setItem('msm_n50',JSON.stringify(K))}catch(e){}}
+/* each symbol is looked up once and remembered. One failed lookup never stops the list; when Upstox says slow down, wait and carry on */
+const miss=new Set();let hold=0;
+const save=()=>{try{localStorage.setItem('msm_n50',JSON.stringify(K))}catch(e){}};
+async function resolve(){if(Date.now()<hold)return;let n=0;
+for(const s of SYM){if(K[s]||miss.has(s))continue;if(n>=8)break;n++;
+try{const d=await api('/v2/instruments/search?exchanges=NSE&segments=EQ&records=20&query='+encodeURIComponent(s))||[];const x=d.find(a=>a.trading_symbol===s);if(x){K[s]={k:x.instrument_key,n:x.short_name||x.name||s};save()}else miss.add(s)}
+catch(e){if(e===429||typeof e!=='number'){hold=Date.now()+30000;break}if(e===401||e===403)throw e;miss.add(s)}
+await new Promise(r=>setTimeout(r,300))}}
 const up=()=>(tab.mk||0)!==1;
 function html(){if(!get())return '<p>Add your Upstox token in Settings to see gainers and losers.</p>';
 const all=SYM.map(s=>{const i=K[s],q=i&&Q[i.k];return q&&q.cp?{s,n:i.n,k:i.k,p:q.p,d:(q.p-q.cp)/q.cp*100}:null}).filter(Boolean);
-if(!all.length)return `<p>${err?'Prices not received ('+safe(err)+').':'Loading Nifty 50…'}</p>`;
+if(!all.length)return `<p>${err?'Prices not received ('+safe(err)+'). Trying again.':'Loading Nifty 50…'}</p>`;
 const g=all.filter(a=>a.d>0).sort((a,b)=>b.d-a.d),l=all.filter(a=>a.d<0).sort((a,b)=>a.d-b.d),list=(up()?g:l).slice(0,10);
-return `<p>Nifty 50: ${g.length} up, ${l.length} down${all.length<50?` · ${all.length} of 50 received`:''}</p>`+(list.map(a=>`<div class="n5r"><button type="button" data-n5="${safe(a.s)}"><i>${safe(a.s.slice(0,2))}</i><span><b>${safe(a.s)}</b><small>${safe(a.n)}</small></span><span><b>₹${num(a.p)}</b><small class="${a.d<0?'dn':'up'}">${a.d<0?'▼':'▲'} ${Math.abs(a.d).toFixed(2)}%</small></span></button><button type="button" class="n5p" data-n5p="${safe(a.s)}" aria-label="Add to watchlist">+</button></div>`).join('')||`<p>No share is ${up()?'up':'down'}.</p>`)}
+return `<p>Nifty 50: ${g.length} up, ${l.length} down${all.length<50?` · ${all.length} of 50 received`:''}${err?' · old prices ('+safe(err)+')':''}</p>`+(list.map(a=>`<div class="n5r"><button type="button" data-n5="${safe(a.s)}"><i>${safe(a.s.slice(0,2))}</i><span><b>${safe(a.s)}</b><small>${safe(a.n)}</small></span><span><b>₹${num(a.p)}</b><small class="${a.d<0?'dn':'up'}">${a.d<0?'▼':'▲'} ${Math.abs(a.d).toFixed(2)}%</small></span></button><button type="button" class="n5p" data-n5p="${safe(a.s)}" aria-label="Add to watchlist">+</button></div>`).join('')||`<p>No share is ${up()?'up':'down'}.</p>`)}
 let shown='';
 function paint(){const e=document.getElementById('n50');if(!e)return;const h=html();if(h!==shown||!e.firstChild){e.innerHTML=h;shown=h}}
 window.msmN50Box=()=>{const e=document.createElement('div');e.id='n50';e.setAttribute('data-keep','');e.innerHTML=shown=html();setTimeout(tick,0);return e};
-async function tick(){if(busy||cur!=='home'||!get()||document.hidden||!document.getElementById('n50')||Date.now()-last<15000)return;busy=true;last=Date.now();
-try{await resolve();const keys=Object.values(K).map(i=>i.k);if(keys.length){const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent(keys.join(',')))||{};const q={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)q[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});Q=q;err=''}}
-catch(e){err=typeof e==='number'?'error '+e:'no internet';tried=0;if(e===429)last=Date.now()+45000}busy=false;paint()}
+async function quote(){const keys=Object.values(K).map(i=>i.k);const d=await api('/v3/market-quote/ltp?instrument_key='+encodeURIComponent(keys.join(',')))||{};const q={};Object.values(d).forEach(x=>{if(x&&x.last_price>0)q[x.instrument_token]={p:x.last_price,cp:x.cp>0?x.cp:0}});Q=q;err=''}
+/* prices first, then a few more names; quicker while names are still missing */
+async function tick(){const more=SYM.some(s=>!K[s]&&!miss.has(s));if(busy||cur!=='home'||!get()||document.hidden||!document.getElementById('n50')||Date.now()-last<(more?5000:15000))return;busy=true;last=Date.now();
+try{await quote();paint();await resolve()}
+catch(e){err=typeof e==='number'?'error '+e:'no internet';if(e===429)last=Date.now()+45000}busy=false;paint()}
 setInterval(tick,2000);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-n5],[data-n5p]');if(!t)return;e.stopPropagation();const s=t.dataset.n5||t.dataset.n5p,i=K[s];if(!i)return;if(t.dataset.n5p)window.msmWatch({n:s,nm:i.n,k:i.k,x:'NSE'});else window.msmStock(s,i.k)},true);
 document.head.insertAdjacentHTML('beforeend','<style>#n50>p{color:#7c7e8c;font-size:13px;margin:8px 4px}.n5r{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e9ebef}#app #n50 .n5r>button{border:0;background:#fff;color:#1f2230;font:inherit;padding:9px 2px}#app #n50 .n5r>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}.n5r i{flex:none;width:34px;height:34px;border:1px solid #e9ebef;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}.n5r span:nth-of-type(1){flex:1;min-width:0}.n5r span:nth-of-type(2){text-align:right}.n5r small{display:block;color:#7c7e8c;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n5r small.up{color:#059669}.n5r small.dn{color:#dc2626}#app #n50 .n5r>button.n5p{flex:none;width:34px;height:34px;padding:0;border:1.5px solid #c7d2fe;border-radius:10px;color:#4f46e5;font-size:20px}</style>');
