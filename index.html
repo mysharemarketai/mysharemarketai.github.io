@@ -1795,6 +1795,10 @@ document.head.insertAdjacentHTML('beforeend','<style>'+DEAD.map(k=>`#app [data-g
 const dr=draw;draw=function(){dr();if(cur==='market'){const s=document.querySelector('#app main .sec');if(s){const box=s.parentElement,h=box.previousElementSibling;if(h&&h.tagName==='H2')h.remove();box.remove()}}};
 /* the inner commodity page was all made-up: the live prices on Home stay, but no longer open it */
 const g0=go;go=function(to){if(to==='etf'||to==='mf')return;g0(to)};
+/* the made-up demo shares that may still be saved on the phone are removed; his own entries stay */
+{const DEMO=/^(Sample|नमूना) (Motors|Energy|Bank|Infotech|Flexi Fund)$/,bad=x=>x&&(x.sm||DEMO.test(String(x.n)));
+if(MY.h.some(bad)){MY.h=MY.h.filter(x=>!bad(x));save()}
+if(X.watch.some(w=>DEMO.test(String(w.n)))||(X.pin||[]).some(n=>DEMO.test(String(n)))){X.watch=X.watch.filter(w=>!DEMO.test(String(w.n)));X.pin=(X.pin||[]).filter(n=>!DEMO.test(String(n)));keepX()}}
 /* a refresh stays on the same page (a fully closed app still opens on Home) */
 document.head.insertAdjacentHTML('beforeend','<style>.lnote{color:#7c7e8c;text-align:center;padding:16px}</style>');
 const AT='msm_at',SUB=['my','ipod','ipopan','ipoper','panadd','pfstock','pfedit','pfsell','pfsellf','pfacc','bankh','insi','sipf','plf','pin','splash','etf','mf'];
